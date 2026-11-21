@@ -1,27 +1,30 @@
 package com.wolfyscript.viewportl.ui
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.ui.layout.NodeArranger
+import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.ModifierStack
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
-import com.wolfyscript.viewportl.viewportl
 
 /**
- * A Node in the Compose Tree Graph.
+ * A node in a layout tree, representing a single element that participates in
+ * measurement, arrangement, and modifier application.
  *
- * ### Gap Buffer
- * Compose uses a type of gap-buffer to store the tree of Nodes.
+ * Each node maintains a parent-child relationship, holds [modifiers] that
+ * influence its layout behaviour, and delegate measurement and arrangement
+ * to their [measurePolicy] and [arranger] respectively.
  *
- * The buffers operations to insert, move, and remove nodes are handled by
- * - [insertChildAt],
- * - [removeChildrenAt],
- * - [moveChildren],
- * - and [clearChildren]
- *
+ * The concrete implementation is [LayoutNode], created via the
+ * [Constructor] factory in the companion object.
  */
 interface Node {
 
     companion object {
+        /**
+         * Factory function that creates a new [Node] instance for the layout tree.
+         *
+         * Invoking this function produces a fresh [LayoutNode] with default configuration,
+         * suitable for insertion into the compose graph via [insertChildAt].
+         */
         val Constructor: () -> Node = { LayoutNode() }
 
         /**
@@ -43,6 +46,13 @@ interface Node {
         val SetMeasurePolicy: Node.(TypedMeasurePolicy<*>) -> Unit = { this.measurePolicy = it }
     }
 
+    /**
+     * The parent [Node] in the node tree hierarchy.
+     *
+     * Represents the direct parent of this node. Will be `null` if this node is a root node
+     * with no parent in the tree. Used to navigate upward in the node hierarchy
+     * and to manage the parent-child relationship when children are inserted, moved, or removed.
+     */
     var parent: Node?
 
     /**
@@ -54,6 +64,27 @@ interface Node {
      */
     var modifiers: ModifierStackBuilder
 
+    /**
+     * The policy that defines how this node measures its children and computes
+     * its own intrinsic dimensions.
+     *
+     * During the layout pass, this node delegates its measurement to this
+     * [com.wolfyscript.viewportl.ui.measurement.MeasurePolicy], which receives the list of measurable children and the
+     * constraints imposed by the parent. The policy returns the resulting
+     * [com.wolfyscript.viewportl.ui.layout.Measurements] for the node.
+     *
+     * The policy also determines intrinsic size behaviour (minimum and maximum
+     * intrinsic width and height) used by parent layouts that request intrinsic
+     * measurements from this node.
+     */
+    var measurePolicy: TypedMeasurePolicy<*>
+
+    /**
+     * The [NodeArranger] responsible for measuring and placing this [Node] within its parent's layout.
+     * Delegates the arrangement (size determination and position assignment) of this node to the arranger,
+     * which applies any measure and layout modifications from the [modifierStack] before computing
+     * the final size and offset.
+     */
     val arranger: NodeArranger
 
     /**
@@ -64,17 +95,43 @@ interface Node {
      */
     val modifierStack: ModifierStack
 
+    /**
+     * Inserts the given child node at the specified position in this node's child list.
+     *
+     * @param index The position at which the child should be inserted. Must be between 0 and the current number of children (inclusive).
+     * @param child The node to insert as a child of this node.
+     */
     fun insertChildAt(index: Int, child: Node)
 
     /**
-     * Removes the section of child [Nodes][Node] from this Node.
+     * Removes the specified number of child nodes starting from the given index in this node's child list.
+     *
+     * @param index The position at which to start removing children. Must be a valid index within the current child list.
+     * @param count The number of child nodes to remove starting from the specified index.
      */
     fun removeChildrenAt(index: Int, count: Int)
 
+    /**
+     * Moves a range of child nodes from one position to another within this node's child list, preserving their relative order.
+     *
+     * @param from The index at which to start selecting the children to move. Must be a valid index within the current child list.
+     * @param to The index at which the moved children should be placed. Must be a valid index within the child list (inclusive of the size).
+     * @param count The number of consecutive child nodes to move starting from the specified [from] index.
+     */
     fun moveChildren(from: Int, to: Int, count: Int)
 
+    /**
+     * Removes all child nodes from this node's child list.
+     *
+     * After this call, the child list of this node will be empty.
+     */
     fun clearChildren()
 
+    /**
+     * Iterates over all child nodes of this node, applying the given action to each child in order.
+     *
+     * @param action The lambda to be invoked for each child node of this node.
+     */
     fun forEachChild(action: (Node) -> Unit)
 
 }

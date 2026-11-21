@@ -25,6 +25,20 @@ import com.wolfyscript.viewportl.ui.modifier.defaultMinSize
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.dp
 
+/**
+ * Creates a clickable button composed of a horizontal row layout with default minimum
+ * dimensions defined by [ButtonDefaults.MinWidth] and [ButtonDefaults.MinHeight].
+ *
+ * The button renders its [content] within a row scope, allowing children to participate
+ * in horizontal space distribution via [RowScope.weight]. The entire button area is
+ * responsive to click events, triggering the [onClick] callback upon interaction.
+ *
+ * @param modifier The modifier stack builder applied to the button's row layout node,
+ *        allowing customization of layout, positioning, and behavior.
+ * @param onClick The callback invoked when the button is clicked.
+ * @param content The composable lambda that produces the children rendered inside the
+ *        button, executed within a [RowScope] to provide row-specific layout modifiers.
+ */
 @Composable
 fun Button(modifier: ModifierStackBuilder = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
