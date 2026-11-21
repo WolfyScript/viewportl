@@ -1,7 +1,11 @@
 package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.Composable
-import com.wolfyscript.viewportl.ui.MeasurePolicy
+import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.createMeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.layout.Alignment
 import com.wolfyscript.viewportl.ui.layout.Arrangement
 import com.wolfyscript.viewportl.ui.layout.Constraints
@@ -18,7 +22,26 @@ import com.wolfyscript.viewportl.ui.layout.Measurements
 import com.wolfyscript.viewportl.ui.modifier.LayoutWeightModifier
 import com.wolfyscript.viewportl.ui.modifier.Modifier
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
+import com.wolfyscript.viewportl.ui.modifier.ModifierTypes
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 
+/**
+ * Creates a vertical layout that arranges its children in a single column from top to bottom.
+ *
+ * Each child is placed below the previous one, with positioning governed by the
+ * [verticalArrangement] and [horizontalAlignment] parameters. Children can opt into
+ * weighted sizing through the [ColumnScope.weight] modifier within the [content] scope.
+ *
+ * @param modifier A [ModifierStackBuilder] callback used to build the modifier stack
+ *        applied to this column layout node.
+ * @param verticalArrangement Defines how children are spaced along the vertical (main) axis.
+ * @param horizontalAlignment Defines how each child is positioned along the horizontal
+ *        (cross) axis within the available width.
+ * @param content The composable lambda that produces the children of this column.
+ *        The lambda is scoped to [ColumnScope], allowing access to column-specific
+ *        modifiers such as weight-based sizing.
+ */
 @Composable
 fun Column(
     modifier: ModifierStackBuilder = Modifier,
@@ -31,7 +54,8 @@ fun Column(
         content = {
             ColumnScopeImpl.content()
         },
-        measurePolicy = ColumnMeasurePolicy(verticalArrangement, horizontalAlignment)
+        MeasurePolicies.column.resolveOrThrow()
+            .createTypedMeasurePolicy(ColumnMeasurePolicy(verticalArrangement, horizontalAlignment))
     )
 }
 
@@ -68,12 +92,27 @@ internal object ColumnScopeImpl : ColumnScope {
 
 }
 
-internal class ColumnMeasurePolicy(
+internal fun Registry<MeasurePolicyType<*>>.registerColumnMeasurePolicy() {
+    register(MeasurePolicies.column.key.key, createMeasurePolicyType(ColumnMeasurePolicy.STREAM_CODEC))
+}
+
+class ColumnMeasurePolicy internal constructor(
     val verticalArrangement: Arrangement.Vertical,
     val horizontalAlignment: Alignment.Horizontal,
 ) : MeasurePolicy, LayoutAxisMeasurePolicy {
 
     override val orientation: LayoutOrientation = LayoutOrientation.Vertical
+
+    companion object {
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ColumnMeasurePolicy> = StreamCodec.composite(
+            Arrangement.Vertical.STREAM_CODEC, ColumnMeasurePolicy::verticalArrangement,
+            Alignment.Horizontal.STREAM_CODEC, ColumnMeasurePolicy::horizontalAlignment
+        ) { verticalArrangement, horizontalAlignment ->
+            ColumnMeasurePolicy(verticalArrangement, horizontalAlignment)
+        }
+
+    }
 
     override fun MeasureScope.measure(
         measurables: List<Measurable>,

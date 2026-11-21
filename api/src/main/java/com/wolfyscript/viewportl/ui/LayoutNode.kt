@@ -1,14 +1,71 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
-import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
+import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.foundation.MeasurePolicies
+import com.wolfyscript.viewportl.ui.layout.Constraints
+import com.wolfyscript.viewportl.ui.layout.Measurable
+import com.wolfyscript.viewportl.ui.layout.MeasureScope
+import com.wolfyscript.viewportl.ui.layout.Measurements
 import com.wolfyscript.viewportl.ui.layout.NodeArranger
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.createMeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
+import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.Modifier
+import com.wolfyscript.viewportl.ui.modifier.TypedModifier
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import java.util.concurrent.atomic.AtomicLong
 
 private val nodeIdGeneration = AtomicLong(0)
 private fun generateNodeId(): Long = nodeIdGeneration.getAndIncrement()
 
+internal fun Registry<MeasurePolicyType<*>>.registerEmptyMeasurePolicy() {
+    register(MeasurePolicies.empty.key.key, createMeasurePolicyType(EmptyMeasurePolicyImpl.STREAM_CODEC))
+}
+
+class EmptyMeasurePolicyImpl : MeasurePolicy {
+
+    companion object {
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, EmptyMeasurePolicyImpl> =
+            StreamCodec.unit(EmptyMeasurePolicyImpl())
+
+    }
+
+    override fun MeasureScope.measure(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+    ): Measurements = error("Failed to measure Layout: Layout is missing required MeasurePolicy!")
+
+}
+
+/**
+ * Concrete implementation of [Node] representing a single element in the layout tree.
+ *
+ * A LayoutNode participates in measurement, arrangement, and modifier application within
+ * the compose graph. Each instance is assigned a unique [id] at construction time and
+ * maintains a parent-child hierarchy of [LayoutNode] instances.
+ *
+ * The node's layout behaviour is governed by its [measurePolicy], which defines how the
+ * node measures itself and its children, and its [arranger], which handles placement of
+ * children within the measured bounds. The [modifiers] attached to the node influence
+ * both measurement and arrangement.
+ *
+ * LayoutNodes manage their lifecycle through attach and detach operations. When a node
+ * is inserted into the graph via [insertChildAt], it and all its descendants are marked
+ * as attached. When removed via [removeChildrenAt], [clearChildren], or [onChildRemoved],
+ * the node and its subtree are detached.
+ *
+ * Implements [ComposeNodeLifecycleCallback] to handle reuse, deactivation, and release
+ * events from the compose runtime.
+ *
+ * @param id A unique identifier for this node, generated automatically if not provided.
+ */
 class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, ComposeNodeLifecycleCallback {
 
     override var parent: Node? = null
@@ -22,7 +79,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
         }
 
     override val arranger: NodeArranger = NodeArrangerImpl(this)
-    override var measurePolicy: MeasurePolicy = EmptyMeasurePolicy
+    override var measurePolicy: TypedMeasurePolicy<*> = EmptyMeasurePolicy
         set(value) {
             // Node reused. MeasurePolicy was updated
             field = value
@@ -120,6 +177,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
     companion object {
 
         val EmptyMeasurePolicy = MeasurePolicy { _, _ -> error("Failed to measure Layout: Layout is missing required MeasurePolicy!") }
+        val EmptyMeasurePolicy = MeasurePolicies.empty.resolveOrThrow().createTypedMeasurePolicy(EmptyMeasurePolicyImpl())
 
     }
 

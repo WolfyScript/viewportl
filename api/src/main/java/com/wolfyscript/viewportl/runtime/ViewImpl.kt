@@ -24,8 +24,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.Viewportl
+import com.wolfyscript.viewportl.foundation.MeasurePolicies
 import com.wolfyscript.viewportl.ui.LayoutNode
-import com.wolfyscript.viewportl.ui.RootMeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.ModelNodeApplier
 import com.wolfyscript.viewportl.ui.ViewProperties
 import com.wolfyscript.viewportl.ui.ViewPropertiesOverride
@@ -70,7 +72,7 @@ internal class ViewImpl(
 
     // Composition
     override val root = LayoutNode().apply {
-        measurePolicy = RootMeasurePolicy
+        measurePolicy = MeasurePolicies.root.resolveOrThrow().createTypedMeasurePolicy(RootMeasurePolicy())
     }
     val recomposer = Recomposer(coroutineContext)
     val composition = Composition(

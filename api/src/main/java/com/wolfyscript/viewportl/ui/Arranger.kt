@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.ui
 
 import com.wolfyscript.viewportl.ui.layout.*
+import com.wolfyscript.viewportl.ui.measurement.SimpleMeasureScope
 import com.wolfyscript.viewportl.ui.modifier.IntrinsicMeasureBlock
 import com.wolfyscript.viewportl.ui.modifier.ScopeDataModifierNode
 import com.wolfyscript.viewportl.ui.modifier.SimpleMeasureModification
@@ -46,7 +47,7 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         val modification = node.modifierStack.modifyMeasure(constraints)
         return measureSelf(constraints) {
             val measureScope = SimpleMeasureScope(layoutDirection)
-            with(node.measurePolicy) {
+            with(node.measurePolicy.value) {
                 measureScope.measure(childMeasurables, modification.constraints)
             }
         }
@@ -106,7 +107,7 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
     internal val measureIntrinsics =
         IntrinsicMeasureBlock { dimension, size, crossAxisSize ->
             val scope = SimpleMeasureScope(layoutDirection)
-            with(node.measurePolicy) {
+            with(node.measurePolicy.value) {
                 if (dimension == IntrinsicDimension.Width) {
                     if (size == IntrinsicSize.Min) {
                         scope.minIntrinsicWidth(childMeasurables, crossAxisSize)

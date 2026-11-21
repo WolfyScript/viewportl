@@ -3,12 +3,25 @@ package com.wolfyscript.viewportl.ui.layout
 import com.wolfyscript.viewportl.ui.Node
 
 /**
- * Handles the arrangement (size and position) of the wrapped [Node].
+ * The component responsible for measuring and placing a [Node] within its parent's layout.
+ *
+ * A `NodeArranger` wraps a specific [Node] and mediates all layout-related operations
+ * performed on that node by its parent. It combines the node's inherent [measurePolicy]
+ * with any modifications contributed by the node's [modifierStack][Node.modifierStack],
+ * producing the final measured size and arranged layout for the node.
+ *
+ * As a [Measurable], it exposes the node's dimensions to its parent via [measure].
+ * As a [Placeable], it reports its resolved width and height and supports offset
+ * assignment through [placeNoOffset].
  */
 interface NodeArranger : Measurable, Placeable {
 
     /**
-     * The [Node] that is handled by this arranger
+     * The [Node] that this arranger is responsible for measuring and placing within its parent's layout.
+     *
+     * This is the node whose dimensions are resolved and whose internal content is arranged
+     * by this [NodeArranger]. All layout-related operations performed by the parent are
+     * delegated to this arranger through the wrapped node.
      */
     val node: Node
 

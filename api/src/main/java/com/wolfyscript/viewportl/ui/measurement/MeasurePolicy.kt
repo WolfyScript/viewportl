@@ -1,5 +1,7 @@
-package com.wolfyscript.viewportl.ui
+package com.wolfyscript.viewportl.ui.measurement
 
+import com.wolfyscript.viewportl.ui.IntrinsicDimension
+import com.wolfyscript.viewportl.ui.IntrinsicSize
 import com.wolfyscript.viewportl.ui.layout.*
 
 fun interface MeasurePolicy {

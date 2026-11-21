@@ -44,7 +44,6 @@ interface Node {
     }
 
     var parent: Node?
-    var measurePolicy: MeasurePolicy
 
     /**
      * The builder responsible for constructing the [modifierStack] applied to this node.

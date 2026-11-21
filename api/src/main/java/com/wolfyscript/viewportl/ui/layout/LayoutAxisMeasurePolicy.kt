@@ -1,6 +1,10 @@
 package com.wolfyscript.viewportl.ui.layout
 
+import com.wolfyscript.viewportl.foundation.ColumnMeasurePolicy
+import com.wolfyscript.viewportl.foundation.RowMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.RowColumnScopeData
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 
 /**
  * MeasurePolicy for layouts with a Main and Cross Axis.
@@ -8,7 +12,7 @@ import com.wolfyscript.viewportl.ui.modifier.RowColumnScopeData
  * @see com.wolfyscript.viewportl.foundation.Row
  * @see com.wolfyscript.viewportl.foundation.Column
  */
-internal interface LayoutAxisMeasurePolicy {
+interface LayoutAxisMeasurePolicy {
 
     val orientation: LayoutOrientation
 
@@ -133,6 +137,34 @@ internal interface LayoutAxisMeasurePolicy {
             finalMainAxis,
             finalCrossAxis
         )
+    }
+
+    companion object {
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutAxisMeasurePolicy> = StreamCodec.of(
+            { output, value ->
+                when (value) {
+                    is RowMeasurePolicy -> {
+                        output.writeVarInt(0)
+                        RowMeasurePolicy.STREAM_CODEC.encode(output, value)
+                    }
+                    is ColumnMeasurePolicy -> {
+                        output.writeVarInt(1)
+                        ColumnMeasurePolicy.STREAM_CODEC.encode(output, value)
+                    }
+                    else -> throw IllegalArgumentException("Unknown layout axis measure policy: $value")
+                }
+            },
+            { input ->
+                val id = input.readVarInt()
+                when (id) {
+                    0 -> RowMeasurePolicy.STREAM_CODEC.decode(input)
+                    1 -> ColumnMeasurePolicy.STREAM_CODEC.decode(input)
+                    else -> throw IllegalArgumentException("Unknown layout axis measure policy id: $id")
+                }
+            }
+        )
+
     }
 
 }

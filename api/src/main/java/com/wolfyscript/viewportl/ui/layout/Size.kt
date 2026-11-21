@@ -1,16 +1,30 @@
 package com.wolfyscript.viewportl.ui.layout
 
+import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.viewportl.viewportl
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.Identifier
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 @JvmInline
-value class Dp(val value: Float) : Comparable<Dp> {
+value class Dp(val value: Float) : Comparable<Dp>, CustomPacketPayload {
 
     companion object {
 
         val Zero = Dp(0f)
         val Unspecified = Dp(Float.NaN)
         val Infinity = Dp(Float.POSITIVE_INFINITY)
+
+        val ID: Identifier = Key.viewportl("dp").toMc()
+        val TYPE: CustomPacketPayload.Type<Dp> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, Dp> = StreamCodec.composite(
+            ByteBufCodecs.FLOAT, Dp::value
+        ) { Dp(it) }
 
     }
 
@@ -47,6 +61,8 @@ value class Dp(val value: Float) : Comparable<Dp> {
     override fun compareTo(other: Dp): Int {
         return if (value.isNaN() || other.value.isNaN()) 0 else value.compareTo(other.value)
     }
+
+    override fun type(): CustomPacketPayload.Type<Dp> = TYPE
 
 }
 

@@ -1,15 +1,30 @@
-package com.wolfyscript.viewportl.ui
+package com.wolfyscript.viewportl.ui.measurement
 
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Measurable
 import com.wolfyscript.viewportl.ui.layout.MeasureScope
 import com.wolfyscript.viewportl.ui.layout.Measurements
+import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.foundation.MeasurePolicies
 import com.wolfyscript.viewportl.ui.layout.constrainHeight
 import com.wolfyscript.viewportl.ui.layout.constrainWidth
 import com.wolfyscript.viewportl.ui.layout.dp
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
 
-object RootMeasurePolicy : MeasurePolicy {
+internal fun Registry<MeasurePolicyType<*>>.registerRootMeasurePolicy() {
+    register(MeasurePolicies.root.key.key, createMeasurePolicyType(RootMeasurePolicy.STREAM_CODEC))
+}
+
+class RootMeasurePolicy : MeasurePolicy {
+
+    companion object {
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, RootMeasurePolicy> =
+            StreamCodec.unit(RootMeasurePolicy())
+
+    }
 
     override fun MeasureScope.measure(
         measurables: List<Measurable>,

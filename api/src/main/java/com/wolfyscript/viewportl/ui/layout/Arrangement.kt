@@ -1,5 +1,9 @@
 package com.wolfyscript.viewportl.ui.layout
 
+import io.netty.buffer.ByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+
 object Arrangement {
 
     interface Horizontal {
@@ -15,11 +19,69 @@ object Arrangement {
          */
         fun arrange(totalWidth: Dp, layoutDirection: LayoutDirection, itemSizes: Array<Dp>): Array<Dp>
 
+        companion object {
+
+            val STREAM_CODEC: StreamCodec<ByteBuf, Horizontal> = ByteBufCodecs.idMapper(
+                {
+                    when (it) {
+                        0 -> Start
+                        1 -> End
+                        2 -> Center
+                        3 -> SpaceEvenly
+                        4 -> SpaceBetween
+                        5 -> SpaceAround
+                        else -> throw IllegalArgumentException("Unknown horizontal arrangement id: $it")
+                    }
+                },
+                {
+                    when (it) {
+                        Start -> 0
+                        End -> 1
+                        Center -> 2
+                        SpaceEvenly -> 3
+                        SpaceBetween -> 4
+                        SpaceAround -> 5
+                        else -> throw IllegalArgumentException("Unknown horizontal arrangement: $it")
+                    }
+                }
+            )
+
+        }
+
     }
 
     interface Vertical {
 
         fun arrange(totalHeight: Dp, sizes: Array<Dp>): Array<Dp>
+
+        companion object {
+
+            val STREAM_CODEC: StreamCodec<ByteBuf, Vertical> = ByteBufCodecs.idMapper(
+                {
+                    when (it) {
+                        0 -> Top
+                        1 -> Bottom
+                        2 -> Center
+                        3 -> SpaceEvenly
+                        4 -> SpaceBetween
+                        5 -> SpaceAround
+                        else -> throw IllegalArgumentException("Unknown vertical arrangement id: $it")
+                    }
+                },
+                {
+                    when (it) {
+                        Top -> 0
+                        Bottom -> 1
+                        Center -> 2
+                        SpaceEvenly -> 3
+                        SpaceBetween -> 4
+                        SpaceAround -> 5
+                        else -> throw IllegalArgumentException("Unknown vertical arrangement: $it")
+                    }
+                }
+            )
+
+        }
 
     }
 

@@ -1,5 +1,9 @@
 package com.wolfyscript.viewportl.ui.layout
 
+import io.netty.buffer.ByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+
 object Alignment {
 
     // Vertical Alignments
@@ -35,6 +39,29 @@ object Alignment {
 
         operator fun plus(vertical: Vertical): HorizontalAndVertical = HorizontalAndVerticalImpl(this, vertical)
 
+        companion object {
+
+            val STREAM_CODEC: StreamCodec<ByteBuf, Horizontal> = ByteBufCodecs.idMapper(
+                {
+                    when (it) {
+                        0 -> Start
+                        1 -> CenterHorizontally
+                        2 -> End
+                        else -> throw IllegalArgumentException("Unknown horizontal alignment id: $it")
+                    }
+                },
+                {
+                    when (it) {
+                        Start -> 0
+                        CenterHorizontally -> 1
+                        End -> 2
+                        else -> throw IllegalArgumentException("Unknown horizontal alignment: $it")
+                    }
+                }
+            )
+
+        }
+
     }
 
     /**
@@ -46,6 +73,29 @@ object Alignment {
 
         operator fun plus(horizontal: Horizontal): HorizontalAndVertical = HorizontalAndVerticalImpl(horizontal, this)
 
+        companion object {
+
+            val STREAM_CODEC: StreamCodec<ByteBuf, Vertical> = ByteBufCodecs.idMapper(
+                {
+                    when (it) {
+                        0 -> Top
+                        1 -> CenterVertically
+                        2 -> Bottom
+                        else -> throw IllegalArgumentException("Unknown vertical alignment id: $it")
+                    }
+                },
+                {
+                    when (it) {
+                        Top -> 0
+                        CenterVertically -> 1
+                        Bottom -> 2
+                        else -> throw IllegalArgumentException("Unknown vertical alignment: $it")
+                    }
+                }
+            )
+
+        }
+
     }
 
     /**
@@ -54,6 +104,22 @@ object Alignment {
     fun interface HorizontalAndVertical {
 
         fun align(size: Offset, space: Offset, layoutDirection: LayoutDirection): Offset
+
+        companion object {
+
+            val STREAM_CODEC: StreamCodec<ByteBuf, HorizontalAndVertical> = StreamCodec.of(
+                { output, value ->
+                    val impl = value as? HorizontalAndVerticalImpl
+                        ?: throw IllegalArgumentException("Unknown horizontal and vertical alignment: $value")
+                    Horizontal.STREAM_CODEC.encode(output, impl.horizontal)
+                    Vertical.STREAM_CODEC.encode(output, impl.vertical)
+                },
+                { input ->
+                    Horizontal.STREAM_CODEC.decode(input) + Vertical.STREAM_CODEC.decode(input)
+                }
+            )
+
+        }
 
     }
 

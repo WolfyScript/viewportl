@@ -4,12 +4,15 @@ import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.viewportl
 
 object ViewportlRegistryTypes {
 
     val root = Key.viewportl("root")
+
+    val measurePolicies: RegistryReference<MeasurePolicyType<*>> = create("measure_policies")
 
     val modifiers: RegistryReference<ModifierType<*, *>> = create("modifiers")
 

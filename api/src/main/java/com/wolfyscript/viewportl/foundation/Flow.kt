@@ -1,11 +1,18 @@
 package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.Composable
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.IntrinsicSize
-import com.wolfyscript.viewportl.ui.MeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
+import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.createMeasurePolicyType
+import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.RowColumnScopeData
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
 
 /**
  * [FlowRow] is a variation of the [Row], that when it runs out of space for items in the row-line,
@@ -33,13 +40,14 @@ fun FlowRow(
     Layout(
         modifier,
         content = { FlowRowScopeImpl.content() },
-        measurePolicy = FlowMeasurePolicy(
-            RowMeasurePolicy(horizontalLineArrangement, verticalLineAlignment),
-            verticalArrangement,
-            Arrangement.Start,
-            maxRowLines,
-            maxItemsInEachRow,
-        )
+        MeasurePolicies.flow.resolveOrThrow()
+            .createTypedMeasurePolicy(FlowMeasurePolicy(
+                RowMeasurePolicy(horizontalLineArrangement, verticalLineAlignment),
+                verticalArrangement,
+                Arrangement.Start,
+                maxRowLines,
+                maxItemsInEachRow,
+            ))
     )
 }
 
@@ -68,24 +76,74 @@ fun FlowColumn(
     Layout(
         modifier,
         content = { FlowColumnScopeImpl.content() },
-        measurePolicy = FlowMeasurePolicy(
-            ColumnMeasurePolicy(verticalLineArrangement, horizontalLineAlignment),
-            Arrangement.Top,
-            horizontalArrangement,
-            maxColumns,
-            maxItemsPerColumn,
-        )
+        MeasurePolicies.flow.resolveOrThrow()
+            .createTypedMeasurePolicy(FlowMeasurePolicy(
+                ColumnMeasurePolicy(verticalLineArrangement, horizontalLineAlignment),
+                Arrangement.Top,
+                horizontalArrangement,
+                maxColumns,
+                maxItemsPerColumn,
+            ))
     )
 }
 
+/**
+ * Scope available to children of a flow row layout, combining the capabilities of both
+ * [FlowScope] and [RowScope] to control how a child participates in both the horizontal
+ * (main axis) and vertical (cross axis) space distribution.
+ *
+ * In a flow row, children are arranged horizontally along the main axis and wrap to the
+ * next line when the available horizontal space is exhausted. This scope exposes:
+ * - A weight modifier (inherited from [RowScope]) that assigns a relative horizontal
+ *   weight to a child, determining its proportional share of the remaining horizontal
+ *   space within its row segment.
+ * - A cross-axis fill modifier (inherited from [FlowScope]) that controls how much of
+ *   the vertical (cross axis) space a child occupies within the flow.
+ */
 interface FlowRowScope: FlowScope, RowScope
 
+/**
+ * A combined scope for children within a flow column layout, providing access to both
+ * flow layout modifiers and column layout modifiers.
+ *
+ * This scope is available to composable children placed inside a flow column layout.
+ * It inherits [FlowScope], granting access to [FlowScope.fillCrossAxis] for controlling
+ * how much of the cross-axis space a child occupies, and [ColumnScope], granting access
+ * to [ColumnScope.weight] for applying proportional vertical space distribution among
+ * weighted children.
+ *
+ * Together, these modifiers allow children to participate in both the wrapping behavior
+ * of the flow layout and the vertical space allocation of the column layout.
+ */
 interface FlowColumnScope: FlowScope, ColumnScope
 
+/**
+ * A scope for flow layout composables, providing access to layout modifiers
+ * that affect how child elements are distributed along the cross axis of the flow.
+ *
+ * In a flow layout, children are arranged along the main axis and wrap to the
+ * next line when the available space is exhausted. The cross axis is the axis
+ * perpendicular to the main flow direction. This scope exposes methods to
+ * control how much of the cross-axis space a child occupies.
+ */
 interface FlowScope {
 
     /**
+     * Applies a cross-axis fill modifier to the receiver, controlling how the child occupies
+     * space along the cross axis of the flow layout.
      *
+     * In a flow layout, the cross axis is perpendicular to the main flow direction. This method
+     * allows a child to claim a proportional share of the available cross-axis space, either by
+     * filling the remaining space or by distributing space according to a relative weight.
+     *
+     * @param weight A non-negative float value representing the relative weight used to distribute
+     *        cross-axis space among children that have requested a weighted fill. A weight of `1f`
+     *        means the child receives an equal share relative to other weighted children.
+     * @param fill Whether the child should fill the available cross-axis space. When `true`, the
+     *        child expands to occupy the remaining cross-axis space allocated to it. When `false`,
+     *        the child is measured at its natural size and any leftover space is distributed among
+     *        other children. Defaults to `true`.
+     * @return The receiver [ModifierStackBuilder] with the cross-axis fill modifier applied.
      */
     fun ModifierStackBuilder.fillCrossAxis(weight: Float, fill: Boolean = true): ModifierStackBuilder
 
@@ -106,13 +164,31 @@ internal object FlowRowScopeImpl : FlowRowScope, FlowScope by FlowScopeImpl, Row
 
 internal object FlowColumnScopeImpl : FlowColumnScope, FlowScope by FlowScopeImpl, ColumnScope by ColumnScopeImpl
 
-internal class FlowMeasurePolicy(
+internal fun Registry<MeasurePolicyType<*>>.registerFlowMeasurePolicy() {
+    register(MeasurePolicies.flow.key.key, createMeasurePolicyType(FlowMeasurePolicy.STREAM_CODEC))
+}
+
+class FlowMeasurePolicy internal constructor(
     val lineMeasurePolicy: LayoutAxisMeasurePolicy,
     val verticalArrangement: Arrangement.Vertical,
     val horizontalArrangement: Arrangement.Horizontal,
     val maxLines: Int,
     val maxMainAxisItems: Int,
 ) : MeasurePolicy {
+
+    companion object {
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, FlowMeasurePolicy> = StreamCodec.composite(
+            LayoutAxisMeasurePolicy.STREAM_CODEC, FlowMeasurePolicy::lineMeasurePolicy,
+            Arrangement.Vertical.STREAM_CODEC, FlowMeasurePolicy::verticalArrangement,
+            Arrangement.Horizontal.STREAM_CODEC, FlowMeasurePolicy::horizontalArrangement,
+            ByteBufCodecs.VAR_INT, FlowMeasurePolicy::maxLines,
+            ByteBufCodecs.VAR_INT, FlowMeasurePolicy::maxMainAxisItems
+        ) { lineMeasurePolicy, verticalArrangement, horizontalArrangement, maxLines, maxMainAxisItems ->
+            FlowMeasurePolicy(lineMeasurePolicy, verticalArrangement, horizontalArrangement, maxLines, maxMainAxisItems)
+        }
+
+    }
 
     override fun MeasureScope.measure(
         measurables: List<Measurable>,

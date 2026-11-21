@@ -1,4 +1,4 @@
-package com.wolfyscript.viewportl.ui
+package com.wolfyscript.viewportl.ui.measurement
 
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.IntrinsicMeasureScope
