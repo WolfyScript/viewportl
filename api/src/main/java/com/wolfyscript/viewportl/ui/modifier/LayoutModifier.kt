@@ -1,10 +1,30 @@
 package com.wolfyscript.viewportl.ui.modifier
 
+import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.ui.layout.Constraints
-import com.wolfyscript.viewportl.ui.modifier.LayoutModification
-import com.wolfyscript.viewportl.ui.modifier.LayoutModifierNode
-import com.wolfyscript.viewportl.ui.modifier.LayoutModifyScope
-import com.wolfyscript.viewportl.ui.modifier.ModifierData
+
+/**
+ * Pushes a layout modifier onto this [ModifierStackBuilder] that will modify the incoming
+ * [Constraints] and produce a [LayoutModification] during the layout pass.
+ *
+ * The [modifyFn] is invoked within a [LayoutModifyScope] where intrinsic dimension helpers
+ * are available. The modifications are applied top-down, so the node receives the
+ * [LayoutModification] after the last modifier in the stack.
+ *
+ * > **Note: This modifier only works on the side (Client/Server) that measures and applies the layout.**
+ * > - **Custom UIs are laid out and rendered on the Client-side.**
+ * > - **Inventory UIs are laid out and rendered on the Server-side.**
+ * >
+ * > **This modifier is ignored when used on the wrong side.**
+ *
+ * @param modifyFn a function executed within a [LayoutModifyScope] that receives the
+ * incoming [Constraints] and returns a [LayoutModification] describing how the
+ * constraints and measure should be modified.
+ * @return this [ModifierStackBuilder] with the [LayoutModifierData] wrapping [modifyFn]
+ * pushed onto the internal modifier stack.
+ */
+fun ModifierStackBuilder.modifyLayout(modifyFn: LayoutModifyScope.(Constraints) -> LayoutModification): ModifierStackBuilder =
+    push(ModifierTypes.layout, LayoutModifierData(modifyFn))
 
 class LayoutModifierData(
     val layoutFn: LayoutModifyScope.(Constraints) -> LayoutModification,

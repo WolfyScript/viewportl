@@ -1,24 +1,36 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.viewportl.ui.IntrinsicDimension
 import com.wolfyscript.viewportl.ui.IntrinsicSize
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
-import com.wolfyscript.viewportl.viewportl
 import kotlin.reflect.KClass
 
 /**
- * Lightweight Modifier information used to [create] the underlying [ModifierNode]
+ * A data holder that encapsulates the values needed to create or update a [ModifierNode].
+ *
+ * Implementations of this interface carry the modifier-specific data and
+ * are responsible for instantiating a new [N] via [create] or
+ * applying the stored values to an existing node via [update].
+ *
+ * @param N The concrete [ModifierNode] type produced and consumed by this data holder.
  */
 interface ModifierData<N : ModifierNode> {
 
     /**
-     * Creates a [ModifierNode] using the contained data.
+     * Creates a new instance of the concrete [N] [ModifierNode] using the data held by this instance.
+     *
+     * @return A newly instantiated [ModifierNode] of type [N] populated with the stored modifier values.
      */
     fun create(): N
 
+    /**
+     * Applies the modifier values stored in this data holder to an existing [ModifierNode] instance.
+     *
+     * @param node The existing [ModifierNode] of type [N] to which the stored modifier values will be applied.
+     */
     fun update(node: N)
 
 }
@@ -94,8 +106,10 @@ val Modifier
  */
 interface ModifierStackBuilder {
 
-    fun push(modifier: ModifierData<*>): ModifierStackBuilder
+    fun push(modifier: TypedModifier<*, *>): ModifierStackBuilder
 
-    val data: List<ModifierData<*>>
+    fun <T : ModifierType<D, N>, D : ModifierData<N>, N: ModifierNode> push(type: ValueReference<ModifierType<*, *>, T>, modifier: D): ModifierStackBuilder
+
+    val data: List<TypedModifier<*, *>>
 
 }

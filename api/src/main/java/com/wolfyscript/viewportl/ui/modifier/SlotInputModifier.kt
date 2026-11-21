@@ -1,19 +1,16 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
-import com.wolfyscript.viewportl.ui.modifier.InventoryDrawScope
-import com.wolfyscript.viewportl.ui.modifier.SlotInputEventScope
-import com.wolfyscript.viewportl.ui.modifier.SlotInputModifier
-import com.wolfyscript.viewportl.ui.modifier.SlotInputModifierNode
-import com.wolfyscript.viewportl.viewportl
 
 /**
+ * Adds a slot input modifier to the modifier stack that defines how an item slot behaves,
+ * including placement and removal constraints and value change notification.
  *
- * @param canPlace a callback called before the interaction is processed and checks if the viewer is allowed to place the stack into the slot.
- * @param canTake a callback called before the interaction is processed and checks if a viewer is allowed to take the stack out of the slot.
- * @param onValueChange called when the value changed due to an interaction by a viewer.
- * @param value a provider for the value. When a value used within this callback changes it causes it to rerender.
+ * @param canPlace A predicate that determines whether the given item stack is allowed to be placed into the slot.
+ * @param canTake A predicate that determines whether the given item stack is allowed to be taken from the slot.
+ * @param onValueChange A callback invoked whenever the value of the slot changes, receiving the new item stack.
+ * @param value A supplier that returns the current item stack displayed in the slot.
+ * @return This [ModifierStackBuilder] with the [SlotInputModifierImpl] pushed onto the stack.
  */
 fun ModifierStackBuilder.slotInput(
     canPlace: (stack: ItemStackSnapshot) -> Boolean = { _ -> true },
@@ -21,6 +18,7 @@ fun ModifierStackBuilder.slotInput(
     onValueChange: (stack: ItemStackSnapshot) -> Unit = { _ -> },
     value: () -> ItemStackSnapshot
 ) = push(
+    ModifierTypes.slot,
     SlotInputModifierImpl(
         canPlace,
         canTake,
@@ -58,13 +56,14 @@ class SlotInputModifierImpl(
     override val canTake: (stack: ItemStackSnapshot) -> Boolean,
     override val onValueChange: (stack: ItemStackSnapshot) -> Unit,
     override val value: () -> ItemStackSnapshot
-) : SlotInputModifier<SlotInputModifierNodeImpl> {
+) : SlotInputModifier<SlotInputModifierNode> {
 
-    override fun create(): SlotInputModifierNodeImpl {
+    override fun create(): SlotInputModifierNode {
         return SlotInputModifierNodeImpl(canPlace, canTake, onValueChange, value)
     }
 
-    override fun update(node: SlotInputModifierNodeImpl) {
+    override fun update(node: SlotInputModifierNode) {
+        node as SlotInputModifierNodeImpl
         node.canPlace = canPlace
         node.canTake = canTake
         node.onValueChange = onValueChange

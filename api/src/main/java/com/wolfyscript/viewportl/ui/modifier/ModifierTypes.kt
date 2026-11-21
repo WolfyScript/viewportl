@@ -1,0 +1,38 @@
+package com.wolfyscript.viewportl.ui.modifier
+
+import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.registry.ValueReference
+import com.wolfyscript.scafall.registry.referenced
+import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
+import com.wolfyscript.viewportl.viewportl
+
+/**
+ * Registry of all available modifier types in the Viewportl layout system.
+ *
+ * Each property holds a [ValueReference] to a specific [ModifierType] resolved
+ * from the Viewportl modifier registry. These references are used to look up
+ * concrete [ModifierType] implementations by their registry key when registering
+ * modifier types and encoding or decoding [ModifierData] values.
+ */
+object ModifierTypes {
+
+    // interaction, custom lambda
+    val clickable = create<ClickableModifier, ClickableModifierNode>("clickable")
+    val inventoryDraw = create<InventoryDrawModifierData<InventoryDrawModifierNode>, InventoryDrawModifierNode>("inventory_draw")
+    val layout = create<LayoutModifierData, LayoutModifierNode>("layout")
+    val slot = create<SlotInputModifier<SlotInputModifierNode>, SlotInputModifierNode>("slot")
+    val scrollSelect = create<ScrollSelectableModifier, ScrollSelectableModifierNode>("scroll_select")
+
+    // values only
+    val size = create<SizeModifier, SizeModifierNode>("size")
+    val defaultMinSize = create<DefaultMinSizeModifier, DefaultMinSizeModifierNode>("default_min_size")
+    val fill = create<FillModifierData, FillModifierNode>("fill")
+    val padding = create<PaddingModifier, PaddingModifierNode>("padding")
+    val layoutWeight = create<LayoutWeightModifier, LayoutWeightNode>("layout_weight")
+    val texture = create<TextureModifierDataImpl, TextureModifierNode>("texture")
+
+    private inline fun <reified D: ModifierData<N>, reified N: ModifierNode> create(key: String): ValueReference<ModifierType<*, *>, ModifierType<D, N>> {
+        return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference()
+    }
+
+}

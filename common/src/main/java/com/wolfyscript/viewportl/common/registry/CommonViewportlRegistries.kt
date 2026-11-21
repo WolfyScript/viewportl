@@ -26,6 +26,8 @@ import com.wolfyscript.scafall.registry.RegistrySimple
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.registry.ViewportlRegistries
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
+import com.wolfyscript.viewportl.ui.modifier.ModifierType
+import com.wolfyscript.viewportl.ui.modifier.registerModifierTypes
 
 class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries {
 
@@ -33,7 +35,9 @@ class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries 
 
     fun initRegistries() {
 
-
+        createRegistry(ViewportlRegistryTypes.modifiers) {
+            RegistrySimple<ModifierType<*,*>>(it).registerModifierTypes()
+        }
     }
 
     fun <T> createRegistry(type: RegistryReference<T>, loader: (key: Key) -> Registry<T>) {

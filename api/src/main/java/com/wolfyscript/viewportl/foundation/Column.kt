@@ -35,10 +35,22 @@ fun Column(
     )
 }
 
+/**
+ * Scope for children within a column layout, providing access to column-specific
+ * modifier extensions such as [weight] for proportional space distribution.
+ */
 interface ColumnScope {
 
     /**
+     * Applies a proportional weight modifier to this child within a column layout,
+     * allowing it to claim a share of the remaining vertical space.
      *
+     * @param weight The proportional weight factor for this child relative to other weighted
+     *        children in the same column. Must be a non-negative value.
+     * @param fill Whether this child should fill the available space allocated by its weight.
+     *        When `true`, the child expands to occupy the full weighted portion; when `false`,
+     *        the child is measured at its natural size within the weighted bounds.
+     * @return The [ModifierStackBuilder] with the weight modifier applied to its stack.
      */
     fun ModifierStackBuilder.weight(weight: Float, fill: Boolean = true): ModifierStackBuilder
 
@@ -51,7 +63,7 @@ internal object ColumnScopeImpl : ColumnScope {
         fill: Boolean,
     ): ModifierStackBuilder {
         require(weight > 0f) { "invalid weight: $weight: weight must be > 0" }
-        return push(LayoutWeightModifier(weight, fill))
+        return push(ModifierTypes.layoutWeight, LayoutWeightModifier(weight, fill))
     }
 
 }

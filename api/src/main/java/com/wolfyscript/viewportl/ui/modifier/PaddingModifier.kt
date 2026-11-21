@@ -1,28 +1,26 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.ui.layout.Constraints
-import com.wolfyscript.viewportl.ui.layout.Offset
-import com.wolfyscript.viewportl.ui.layout.Dp
-import com.wolfyscript.viewportl.ui.layout.constrainHeight
-import com.wolfyscript.viewportl.ui.layout.constrainWidth
-import com.wolfyscript.viewportl.ui.modifier.LayoutModification
-import com.wolfyscript.viewportl.ui.modifier.LayoutModifierNode
-import com.wolfyscript.viewportl.ui.modifier.LayoutModifyScope
-import com.wolfyscript.viewportl.ui.modifier.ModifierData
+import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.viewportl
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.Identifier
 
 fun ModifierStackBuilder.padding(
     start: Dp = Dp.Zero,
     top: Dp = Dp.Zero,
     end: Dp = Dp.Zero,
     bottom: Dp = Dp.Zero,
-) = push(PaddingModifier(start, top, end, bottom))
+) = push(ModifierTypes.padding, PaddingModifier(start, top, end, bottom))
 
 fun ModifierStackBuilder.padding(
     horizontal: Dp = Dp.Zero,
     vertical: Dp = Dp.Zero,
 ) = push(
+    ModifierTypes.padding,
     PaddingModifier(
         horizontal,
         vertical,
@@ -31,11 +29,9 @@ fun ModifierStackBuilder.padding(
     )
 )
 
-
 fun ModifierStackBuilder.padding(
     all: Dp = Dp.Zero,
-) = push(PaddingModifier(all, all, all, all))
-
+) = push(ModifierTypes.padding, PaddingModifier(all, all, all, all))
 
 
 class PaddingModifier(
@@ -43,7 +39,22 @@ class PaddingModifier(
     val top: Dp = Dp.Zero,
     val end: Dp = Dp.Zero,
     val bottom: Dp = Dp.Zero,
-) : ModifierData<PaddingModifierNode> {
+) : ModifierData<PaddingModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/padding").toMc()
+        val TYPE: CustomPacketPayload.Type<PaddingModifier> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, PaddingModifier> = StreamCodec.composite(
+            Dp.STREAM_CODEC, PaddingModifier::start,
+            Dp.STREAM_CODEC, PaddingModifier::top,
+            Dp.STREAM_CODEC, PaddingModifier::end,
+            Dp.STREAM_CODEC, PaddingModifier::bottom
+        ) { start, top, end, bottom ->
+            PaddingModifier(start, top, end, bottom)
+        }
+    }
 
     override fun create(): PaddingModifierNode {
         return PaddingModifierNode(start, top, end, bottom)
@@ -51,6 +62,8 @@ class PaddingModifier(
 
     override fun update(node: PaddingModifierNode) {
     }
+
+    override fun type(): CustomPacketPayload.Type<PaddingModifier> = TYPE
 
 }
 
@@ -62,7 +75,7 @@ class PaddingModifierNode(
 ) : LayoutModifierNode {
 
     override fun LayoutModifyScope.modify(
-        constraints: Constraints
+        constraints: Constraints,
     ): LayoutModification {
         val horizontal = start + end
         val vertical = top + bottom
@@ -83,4 +96,8 @@ class PaddingModifierNode(
 
     }
 
+}
+
+internal fun Registry<ModifierType<*,*>>.registerPaddingModifier() {
+    register(ModifierTypes.padding.key.key, createModifierType(PaddingModifier::class.java, PaddingModifierNode::class.java, PaddingModifier.STREAM_CODEC))
 }

@@ -15,7 +15,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
     internal val children = mutableListOf<LayoutNode>()
 
     override val modifierStack = ModifierStackImpl()
-    override var modifier: ModifierStackBuilder = Modifier
+    override var modifiers: ModifierStackBuilder = Modifier
         set(value) {
             field = value
             modifierStack.update(value)

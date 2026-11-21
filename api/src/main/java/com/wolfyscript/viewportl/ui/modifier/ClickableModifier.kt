@@ -1,10 +1,14 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.viewportl
-
+/**
+ * Adds a clickable modifier to this [ModifierStackBuilder], enabling the associated
+ * [com.wolfyscript.viewportl.ui.Node] to respond to click events by invoking the provided callback.
+ *
+ * @param onClick The callback invoked when the node is clicked.
+ * @return This [ModifierStackBuilder] with the clickable modifier appended to its data stack.
+ */
 fun ModifierStackBuilder.clickable(onClick: () -> Unit): ModifierStackBuilder =
-    push(ClickableModifierDataImpl(onClick))
+    push(ModifierTypes.clickable, ClickableModifierDataImpl(onClick))
 
 interface PointerEventScope
 

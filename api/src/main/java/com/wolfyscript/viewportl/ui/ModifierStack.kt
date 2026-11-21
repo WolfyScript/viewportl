@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.ui
 
+import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.modifier.*
@@ -24,7 +25,7 @@ class ModifierStackImpl : ModifierStack {
         }
     }
 
-    internal var data: List<ModifierData<*>> = emptyList()
+    internal var data: List<TypedModifier<*, *>> = emptyList()
     internal val modifiers: ArrayDeque<ModifierNode> = ArrayDeque()
     private var attached: Boolean = false
 
@@ -50,7 +51,7 @@ class ModifierStackImpl : ModifierStack {
             for ((index, prev) in previousData.withIndex()) {
                 val next = data[index]
                 val modifier = modifiers[index]
-                when (modifierDataAction(prev, next)) {
+                when (modifierDataAction(prev.value, next.value)) {
                     ReuseNode -> {
                         // Do nothing
                     }
@@ -58,7 +59,7 @@ class ModifierStackImpl : ModifierStack {
                     UpdateNode -> {
                         modificationSnapshots.clear() // TODO: only remove those that have changed?
                         performedLayoutModification = false
-                        next.updateUnsafe(modifier)
+                        updateModifierUnsafe(next, modifier)
                     }
 
                     ReplaceNode -> {
@@ -71,7 +72,7 @@ class ModifierStackImpl : ModifierStack {
             performedLayoutModification = false
             modifiers.clear() // Modifiers should be empty already! just make sure... maybe an assert would be better
             for (newData in data) {
-                val modifier = newData.create()
+                val modifier = newData.value.create()
                 modifiers += modifier
                 if (attached) {
                     modifier.onAttach()
@@ -99,7 +100,7 @@ class ModifierStackImpl : ModifierStack {
         }
         modifiers.clear()
         for (modifierData in data) {
-            val modifier = modifierData.create()
+            val modifier = modifierData.value.create()
             modifiers += modifier
             if (attached) {
                 modifier.onAttach()
@@ -107,12 +108,11 @@ class ModifierStackImpl : ModifierStack {
         }
     }
 
-    fun updateModifier(next: ModifierData<*>, modifier: ModifierNode) {
-        next.updateUnsafe(modifier)
-    }
-
-    private fun <T : ModifierNode> ModifierData<T>.updateUnsafe(modifier: ModifierNode) {
-        update(modifier as T)
+    private fun <T: ModifierData<N>, N: ModifierNode> updateModifierUnsafe(next: TypedModifier<T, N>, modifier: ModifierNode) {
+        if (!next.type.nodeType.isInstance(modifier)) {
+            throw IllegalStateException("Failed to update Modifier: Cannot convert $modifier to ${next.type}")
+        }
+        next.value.update(next.type.nodeType.cast(modifier))
     }
 
     override fun modifyMeasure(
@@ -124,7 +124,7 @@ class ModifierStackImpl : ModifierStack {
         }
 
         val scope: LayoutModifyScope = SimpleLayoutModifyScope()
-        for (i in 0 until modifiers.size) {
+        for (i in modifiers.indices) {
             val modifier = modifiers[i]
             if (modifier !is LayoutModifierNode) continue
 
@@ -285,12 +285,20 @@ class ModifierStackImpl : ModifierStack {
 
 class SimpleModifierStackBuilder : ModifierStackBuilder {
 
-    val stack = ArrayDeque<ModifierData<*>>()
-    override val data: List<ModifierData<*>>
+    val stack = ArrayDeque<TypedModifier<*,*>>()
+    override val data: List<TypedModifier<*,*>>
         get() = stack.toList()
 
-    override fun push(modifier: ModifierData<*>): ModifierStackBuilder {
+    override fun push(modifier: TypedModifier<*,*>): ModifierStackBuilder {
         stack.add(modifier)
+        return this
+    }
+
+    override fun <T : ModifierType<D, N>, D : ModifierData<N>, N: ModifierNode> push(
+        type: ValueReference<ModifierType<*, *>, T>,
+        modifier: D,
+    ): ModifierStackBuilder {
+        stack.add(TypedModifier(type.resolveOrThrow(), modifier))
         return this
     }
 

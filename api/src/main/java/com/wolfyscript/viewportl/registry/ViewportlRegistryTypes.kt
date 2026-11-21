@@ -4,16 +4,14 @@ import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
+import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.viewportl
 
 object ViewportlRegistryTypes {
 
     val root = Key.viewportl("root")
 
-    /* ********************************************
-     * There are no registries used at the moment.
-     * This is here for future additions.
-     * ********************************************/
+    val modifiers: RegistryReference<ModifierType<*, *>> = create("modifiers")
 
     /**
      * Creates a new viewportl specific reference to the registry

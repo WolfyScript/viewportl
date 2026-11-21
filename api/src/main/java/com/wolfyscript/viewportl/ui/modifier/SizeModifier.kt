@@ -1,47 +1,55 @@
 package com.wolfyscript.viewportl.ui.modifier
 
+import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.layout.*
+import com.wolfyscript.viewportl.viewportl
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.Identifier
 
-fun ModifierStackBuilder.width(width: Dp) = push(SizeModifier(minWidth = width, maxWidth = width))
+fun ModifierStackBuilder.width(width: Dp) = pushSizeModifier(SizeModifier(minWidth = width, maxWidth = width))
 
-fun ModifierStackBuilder.height(height: Dp) = push(SizeModifier(minHeight = height, maxHeight = height))
+fun ModifierStackBuilder.height(height: Dp) = pushSizeModifier(SizeModifier(minHeight = height, maxHeight = height))
 
-fun ModifierStackBuilder.size(size: Dp) = push(
+fun ModifierStackBuilder.size(size: Dp) = pushSizeModifier(
     SizeModifier(minWidth = size, minHeight = size, maxWidth = size, maxHeight = size)
 )
 
-fun ModifierStackBuilder.size(width: Dp, height: Dp) = push(
+fun ModifierStackBuilder.size(width: Dp, height: Dp) = pushSizeModifier(
     SizeModifier(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height)
 )
 
-fun ModifierStackBuilder.widthIn(min: Dp, max: Dp) = push(SizeModifier(minWidth = min, maxWidth = max))
+fun ModifierStackBuilder.widthIn(min: Dp, max: Dp) = pushSizeModifier(SizeModifier(minWidth = min, maxWidth = max))
 
-fun ModifierStackBuilder.heightIn(min: Dp, max: Dp) = push(SizeModifier(minHeight = min, maxHeight = max))
+fun ModifierStackBuilder.heightIn(min: Dp, max: Dp) = pushSizeModifier(SizeModifier(minHeight = min, maxHeight = max))
 
-fun ModifierStackBuilder.sizeIn(minWidth: Dp, minHeight: Dp, maxWidth: Dp, maxHeight: Dp) = push(
+fun ModifierStackBuilder.sizeIn(minWidth: Dp, minHeight: Dp, maxWidth: Dp, maxHeight: Dp) = pushSizeModifier(
     SizeModifier(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight)
 )
 
-fun ModifierStackBuilder.requireWidth(width: Dp) = push(
+fun ModifierStackBuilder.requireWidth(width: Dp) = pushSizeModifier(
     SizeModifier(minWidth = width, maxWidth = width, enforceIncoming = false)
 )
 
-fun ModifierStackBuilder.requireHeight(height: Dp) = push(
+fun ModifierStackBuilder.requireHeight(height: Dp) = pushSizeModifier(
     SizeModifier(minHeight = height, maxHeight = height, enforceIncoming = false)
 )
 
-fun ModifierStackBuilder.requireSize(size: Dp) = push(
+fun ModifierStackBuilder.requireSize(size: Dp) = pushSizeModifier(
     SizeModifier(minWidth = size, minHeight = size, maxWidth = size, maxHeight = size, enforceIncoming = false)
 )
 
-fun ModifierStackBuilder.requireSize(width: Dp, height: Dp) = push(
+fun ModifierStackBuilder.requireSize(width: Dp, height: Dp) = pushSizeModifier(
     SizeModifier(
         minWidth = width, maxWidth = width, minHeight = height, maxHeight = height,
         enforceIncoming = false
     )
 )
 
-fun ModifierStackBuilder.requireWidthIn(min: Dp, max: Dp) = push(
+fun ModifierStackBuilder.requireWidthIn(min: Dp, max: Dp) = pushSizeModifier(
     SizeModifier(
         minWidth = min,
         maxWidth = max,
@@ -49,7 +57,7 @@ fun ModifierStackBuilder.requireWidthIn(min: Dp, max: Dp) = push(
     )
 )
 
-fun ModifierStackBuilder.requireHeightIn(min: Dp, max: Dp) = push(
+fun ModifierStackBuilder.requireHeightIn(min: Dp, max: Dp) = pushSizeModifier(
     SizeModifier(minHeight = min, maxHeight = max, enforceIncoming = false)
 )
 
@@ -58,40 +66,63 @@ fun ModifierStackBuilder.requireSizeIn(
     minHeight: Dp,
     maxWidth: Dp,
     maxHeight: Dp,
-) = push(
+) = pushSizeModifier(
     SizeModifier(
         minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight,
         enforceIncoming = false
     )
 )
 
+private fun ModifierStackBuilder.pushSizeModifier(modifier: SizeModifier): ModifierStackBuilder =
+    push(ModifierTypes.size, modifier)
+
 /**
  * Specifies a minimum [width][minWidth] or [height][minHeight],
  * that applies when the incoming [minWidth][com.wolfyscript.viewportl.ui.layout.Constraints.minWidth]/[minHeight][com.wolfyscript.viewportl.ui.layout.Constraints.minHeight] is `0`.
  */
 fun ModifierStackBuilder.defaultMinSize(minWidth: Dp = Dp.Unspecified, minHeight: Dp = Dp.Unspecified) = push(
+    ModifierTypes.defaultMinSize,
     DefaultMinSizeModifier(minWidth, minHeight)
 )
 
 fun ModifierStackBuilder.fillMaxWidth(fraction: Float = 1f) = push(
+    ModifierTypes.fill,
     FillModifierData(FillDirection.Horizontal, fraction)
 )
 
 fun ModifierStackBuilder.fillMaxHeight(fraction: Float = 1f) = push(
+    ModifierTypes.fill,
     FillModifierData(FillDirection.Vertical, fraction)
 )
 
 fun ModifierStackBuilder.fillMaxSize(fraction: Float = 1f) = push(
+    ModifierTypes.fill,
     FillModifierData(FillDirection.Both, fraction)
 )
 
-private class SizeModifier(
+class SizeModifier(
     val minWidth: Dp = Dp.Unspecified,
     val minHeight: Dp = Dp.Unspecified,
     val maxWidth: Dp = Dp.Unspecified,
     val maxHeight: Dp = Dp.Unspecified,
     val enforceIncoming: Boolean = true,
-) : ModifierData<SizeModifierNode> {
+) : ModifierData<SizeModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/size").toMc()
+        val TYPE: CustomPacketPayload.Type<SizeModifier> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, SizeModifier> = StreamCodec.composite(
+            Dp.STREAM_CODEC, SizeModifier::minWidth,
+            Dp.STREAM_CODEC, SizeModifier::minHeight,
+            Dp.STREAM_CODEC, SizeModifier::maxWidth,
+            Dp.STREAM_CODEC, SizeModifier::maxHeight,
+            ByteBufCodecs.BOOL, SizeModifier::enforceIncoming
+        ) { minWidth, minHeight, maxWidth, maxHeight, enforceIncoming ->
+            SizeModifier(minWidth, minHeight, maxWidth, maxHeight, enforceIncoming)
+        }
+    }
 
     override fun create(): SizeModifierNode {
         return SizeModifierNode(
@@ -103,9 +134,11 @@ private class SizeModifier(
 
     }
 
+    override fun type(): CustomPacketPayload.Type<SizeModifier> = TYPE
+
 }
 
-private class SizeModifierNode(
+class SizeModifierNode(
     val minWidth: Dp = Dp.Unspecified,
     val minHeight: Dp = Dp.Unspecified,
     val maxWidth: Dp = Dp.Unspecified,
@@ -192,10 +225,23 @@ private class SizeModifierNode(
 
 }
 
-private class DefaultMinSizeModifier(
+class DefaultMinSizeModifier(
     val minWidth: Dp = Dp.Unspecified,
     val minHeight: Dp = Dp.Unspecified,
-) : ModifierData<DefaultMinSizeModifierNode> {
+) : ModifierData<DefaultMinSizeModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/default_min_size").toMc()
+        val TYPE: CustomPacketPayload.Type<DefaultMinSizeModifier> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, DefaultMinSizeModifier> = StreamCodec.composite(
+            Dp.STREAM_CODEC, DefaultMinSizeModifier::minWidth,
+            Dp.STREAM_CODEC, DefaultMinSizeModifier::minHeight,
+        ) { minWidth, minHeight ->
+            DefaultMinSizeModifier(minWidth, minHeight)
+        }
+    }
 
     override fun create(): DefaultMinSizeModifierNode {
         return DefaultMinSizeModifierNode(minWidth, minHeight)
@@ -206,9 +252,11 @@ private class DefaultMinSizeModifier(
         node.minHeight = minHeight
     }
 
+    override fun type(): CustomPacketPayload.Type<DefaultMinSizeModifier> = TYPE
+
 }
 
-private class DefaultMinSizeModifierNode(
+class DefaultMinSizeModifierNode(
     var minWidth: Dp = Dp.Unspecified,
     var minHeight: Dp = Dp.Unspecified,
 ) : ModifierNode, LayoutModifierNode {
@@ -247,10 +295,25 @@ private class DefaultMinSizeModifierNode(
 
 }
 
-private class FillModifierData(
+class FillModifierData(
     val direction: FillDirection,
     val fraction: Float,
-) : ModifierData<FillModifierNode> {
+) : ModifierData<FillModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/fill").toMc()
+        val TYPE: CustomPacketPayload.Type<FillModifierData> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, FillModifierData> = StreamCodec.composite(
+            FillDirection.STREAM_CODEC, FillModifierData::direction,
+            ByteBufCodecs.FLOAT, FillModifierData::fraction,
+        ) { direction, fraction ->
+            FillModifierData(direction, fraction)
+        }
+    }
+
+    override fun type(): CustomPacketPayload.Type<out CustomPacketPayload> = TYPE
 
     override fun create(): FillModifierNode {
         return FillModifierNode(direction, fraction)
@@ -263,7 +326,7 @@ private class FillModifierData(
 
 }
 
-private class FillModifierNode(
+class FillModifierNode(
     var direction: FillDirection,
     var fraction: Float,
 ) : LayoutModifierNode {
@@ -301,4 +364,35 @@ private class FillModifierNode(
 
     }
 
+}
+
+internal fun Registry<ModifierType<*, *>>.registerSizeModifier() {
+    register(
+        ModifierTypes.size.key.key,
+        createModifierType(
+            SizeModifier::class.java,
+            SizeModifierNode::class.java,
+            SizeModifier.STREAM_CODEC
+        )
+    )
+}
+
+internal fun Registry<ModifierType<*, *>>.registerDefaultMinSizeModifier() {
+    register(
+        ModifierTypes.defaultMinSize.key.key, createModifierType(
+            DefaultMinSizeModifier::class.java,
+            DefaultMinSizeModifierNode::class.java,
+            DefaultMinSizeModifier.STREAM_CODEC
+        )
+    )
+}
+
+internal fun Registry<ModifierType<*, *>>.registerFillModifier() {
+    register(
+        ModifierTypes.fill.key.key, createModifierType(
+            FillModifierData::class.java,
+            FillModifierNode::class.java,
+            FillModifierData.STREAM_CODEC
+        )
+    )
 }

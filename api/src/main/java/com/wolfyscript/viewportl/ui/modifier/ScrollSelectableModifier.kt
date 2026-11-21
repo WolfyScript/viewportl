@@ -1,17 +1,14 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.ui.modifier.ScrollSelectableModifier
-import com.wolfyscript.viewportl.ui.modifier.ScrollSelectableModifierNode
-import com.wolfyscript.viewportl.viewportl
-
-
 /**
- * Handles scroll selects in the UI. In inventory UIs these are based on bundles.
- * They allow you to select an item by scrolling and submit the selection by right-clicking.
+ * Applies a scroll-selectable modifier to the modifier stack, allowing to select an item by scrolling and submitting the selection by right-clicking.
+ * In inventory UIs these are based on bundles.
+ *
+ * @param onSubmit Callback invoked when an item is selected, receiving the index of the selected item.
+ * @return The same [ModifierStackBuilder] with the [ScrollSelectableModifierDataImpl] pushed onto the stack, allowing further chaining.
  */
 fun ModifierStackBuilder.scrollSelect(onSubmit: (selectedItem: Int) -> Unit): ModifierStackBuilder =
-    push(ScrollSelectableModifierDataImpl(onSubmit))
+    push(ModifierTypes.scrollSelect, ScrollSelectableModifierDataImpl(onSubmit))
 
 interface ScrollSelectableModifier : ModifierData<ScrollSelectableModifierNode> {
 
