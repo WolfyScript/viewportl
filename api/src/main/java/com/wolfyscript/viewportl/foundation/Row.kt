@@ -74,7 +74,7 @@ internal object RowScopeImpl : RowScope {
         fill: Boolean,
     ): ModifierStackBuilder {
         require(weight > 0f) { "invalid weight: $weight: weight must be > 0" }
-        return push(LayoutWeightModifier(weight, fill))
+        return push(ModifierTypes.layoutWeight, LayoutWeightModifier(weight, fill))
     }
 
 }
