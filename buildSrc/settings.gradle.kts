@@ -23,7 +23,7 @@ dependencyResolutionManagement {
 
     versionCatalogs {
         create("sharedLibs") {
-            from("com.wolfyscript.scafall:scafall-versions:1.0-SNAPSHOT")
+            from("com.wolfyscript.scafall:scafall-versions:2.1.0")
         }
     }
 }

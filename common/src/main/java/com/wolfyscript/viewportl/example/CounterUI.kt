@@ -75,19 +75,19 @@ fun Counter() {
         Row(Modifier.width(3.slots), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween) {
                 Button(onClick = { countStore.increment() }) {
-                    Icon(stack = ItemStack(Items.GREEN_CONCRETE).apply {
+                    Icon(stack = ItemStack(Items.CONCRETE.green()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Increment".deser().vanilla())
                     }.snapshot())
                 }
                 Button(onClick = { countStore.decrement() }) {
-                    Icon(stack = ItemStack(Items.RED_CONCRETE).apply {
+                    Icon(stack = ItemStack(Items.CONCRETE.red()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Decrement".deser().vanilla())
                     }.snapshot())
                 }
             }
             if (count != 0) {
                 Button(onClick = { countStore.reset() }) {
-                    Icon(stack = ItemStack(Items.CYAN_CONCRETE).apply {
+                    Icon(stack = ItemStack(Items.CONCRETE.cyan()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Reset".deser().vanilla())
                     }.snapshot())
                 }

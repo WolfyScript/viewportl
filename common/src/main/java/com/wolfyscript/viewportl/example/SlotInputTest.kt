@@ -42,22 +42,22 @@ fun SlotInputTest() {
     Row(Modifier.height(3.slots).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Column(Modifier.width(3.slots).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
                 Slot(
                     value = { store.stack },
                     onValueChange = { store.updateStack(it) }
                 )
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
-                Icon(stack = ItemStack(Items.GRAY_STAINED_GLASS_PANE).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
         }
     }

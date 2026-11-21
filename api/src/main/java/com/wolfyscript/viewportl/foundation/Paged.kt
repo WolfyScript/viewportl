@@ -16,6 +16,26 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 
+/**
+ * Creates a paged layout that displays content with previous and next page navigation controls.
+ *
+ * The layout consists of a page content area that occupies the remaining vertical space
+ * and a navigation bar at the bottom containing a previous button, optional control content,
+ * and a next button. The current page index is managed internally and the [onPageChange]
+ * callback is invoked whenever the user navigates to a different page.
+ *
+ * @param modifier A [ModifierStackBuilder] callback used to build the modifier stack applied
+ *        to the root column layout node.
+ * @param totalPages The total number of pages available. Must be at least 1.
+ * @param onPageChange Callback invoked with the new page index (zero-based) whenever the
+ *        user navigates to a different page via the previous or next button.
+ * @param controlContent Optional composable content displayed between the previous and next
+ *        navigation buttons, such as a page indicator. If `null`, the navigation buttons
+ *        are spaced apart with no center content.
+ * @param pageContent The composable lambda that produces the content for the current page.
+ *        This content is placed in a box that fills the remaining vertical space above
+ *        the navigation bar.
+ */
 @Composable
 fun Paged(
     modifier: ModifierStackBuilder,
@@ -59,11 +79,11 @@ fun Paged(
 
 object PagedDefaults {
 
-    val IconNextPage = ItemStack(Items.GREEN_CONCRETE).apply {
+    val IconNextPage = ItemStack(Items.CONCRETE.green).apply {
         set(DataComponents.ITEM_NAME, "Next Page".deser().vanilla())
     }.snapshot()
 
-    val IconPreviousPage = ItemStack(Items.RED_CONCRETE).apply {
+    val IconPreviousPage = ItemStack(Items.CONCRETE.red).apply {
         set(DataComponents.ITEM_NAME, "Previous Page".deser().vanilla())
     }.snapshot()
 
