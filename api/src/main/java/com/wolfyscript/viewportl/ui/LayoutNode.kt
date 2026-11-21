@@ -176,8 +176,63 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
 
     companion object {
 
-        val EmptyMeasurePolicy = MeasurePolicy { _, _ -> error("Failed to measure Layout: Layout is missing required MeasurePolicy!") }
         val EmptyMeasurePolicy = MeasurePolicies.empty.resolveOrThrow().createTypedMeasurePolicy(EmptyMeasurePolicyImpl())
+
+        /**
+         * Wire codec for the entire [LayoutNode] subtree: the node [id], its children
+         * (recursively), its [modifiers][ModifierStackBuilder] data and its [measurePolicy].
+         *
+         * The stateful modifier stack is not encoded, it is rebuilt from the encoded
+         * [ModifierData][com.wolfyscript.viewportl.ui.modifier.ModifierData]s on decode.
+         * The [arranger] is not encoded either, as it is derived from the node itself.
+         * Decoded subtrees are detached; inserting them into the live graph via
+         * [insertChildAt] attaches them.
+         */
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutNode> = StreamCodec.recursive { self ->
+            StreamCodec.of(
+                { output, node ->
+                    output.writeVarLong(node.id)
+
+                    output.writeVarInt(node.children.size)
+                    for (child in node.children) {
+                        self.encode(output, child)
+                    }
+
+                    val modifierData = node.modifiers.data
+                    output.writeVarInt(modifierData.size)
+                    for (modifier in modifierData) {
+                        if (modifier.value is CustomPacketPayload) {
+                            TypedModifier.STREAM_CODEC.encode(output, modifier)
+                        }
+                    }
+
+                    TypedMeasurePolicy.STREAM_CODEC.encode(output, node.measurePolicy)
+                },
+                { input ->
+                    val node = LayoutNode(input.readVarLong())
+
+                    val childCount = input.readVarInt()
+                    for (i in 0 until childCount) {
+                        val child = self.decode(input)
+                        // Linked directly instead of via insertChildAt so that decoding
+                        // does not attach the subtree.
+                        child.parent = node
+                        node.children.add(child)
+                    }
+
+                    val modifierCount = input.readVarInt()
+                    val builder = SimpleModifierStackBuilder()
+                    for (i in 0 until modifierCount) {
+                        builder.push(TypedModifier.STREAM_CODEC.decode(input))
+                    }
+                    node.modifiers = builder
+
+                    node.measurePolicy = TypedMeasurePolicy.STREAM_CODEC.decode(input)
+
+                    node
+                }
+            )
+        }
 
     }
 
