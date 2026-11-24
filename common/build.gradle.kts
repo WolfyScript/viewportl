@@ -28,6 +28,7 @@ dependencies {
     api(project(":api"))
 
     minecraft(sharedLibs.minecraft)
+    implementation(sharedLibs.fabric.api)
 }
 
 tasks {

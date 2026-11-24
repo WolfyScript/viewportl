@@ -26,6 +26,7 @@ plugins {
 
 dependencies {
     implementation(sharedLibs.scafall.loader)
+    implementation(sharedLibs.fabric.api)
     minecraft(sharedLibs.minecraft)
 }
 

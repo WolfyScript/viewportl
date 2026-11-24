@@ -25,7 +25,6 @@ plugins {
 }
 
 repositories {
-    mavenCentral()
     maven {
         url = uri("https://maven.parchmentmc.org/")
         content { includeGroup("org.parchmentmc.data") }
@@ -44,8 +43,8 @@ repositories {
     maven(url = "https://repo.maven.apache.org/maven2/")
 
     google()
-    maven(url = "https://maven.pkg.jetbrains.space/public/p/compose/dev")
     mavenLocal()
+    mavenCentral()
 }
 
 kotlin {
@@ -89,7 +88,7 @@ dependencies {
 
     testImplementation(sharedLibs.bundles.testing)
 
-    api(compose.runtime) {
+    api("org.jetbrains.compose.runtime:runtime:1.10.1") {
         exclude("org.jetbrains.kotlin")
     }
 }

@@ -26,7 +26,6 @@ plugins {
 description = "viewportl-spigot"
 
 dependencies {
-    compileOnly(sharedLibs.adventure.platform.bukkit)
     implementation(sharedLibs.scafall.spigot)
     api(project(":common"))
 

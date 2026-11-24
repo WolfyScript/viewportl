@@ -34,9 +34,6 @@ dependencyResolutionManagement {
 
 pluginManagement {
     repositories {
-        gradlePluginPortal()
-        mavenCentral()
-        mavenLocal()
         maven {
             name = "Fabric"
             url = uri("https://maven.fabricmc.net")
@@ -61,6 +58,9 @@ pluginManagement {
         }
         maven("https://artifacts.wolfyscript.com/artifactory/gradle-dev")
         maven("https://maven.neoforged.net/releases")
+        gradlePluginPortal()
+        mavenLocal()
+        mavenCentral()
     }
 }
 
