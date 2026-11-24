@@ -74,7 +74,6 @@ sequenceOf(
     "spigotlike",
     "spigot",
     "paper",
-    "sponge",
     "fabric"
 ).forEach {
     include(":${it}")
