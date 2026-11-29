@@ -20,6 +20,4 @@ package com.wolfyscript.viewportl.registry
 
 import com.wolfyscript.scafall.registry.RegistryHolder
 
-interface ViewportlRegistries : RegistryHolder {
-
-}
+interface ViewportlRegistries : RegistryHolder

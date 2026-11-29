@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.runtime
 
-import com.wolfyscript.scafall.wrappers.ScafallPlayer
+import com.wolfyscript.scafall.wrappers.world.entity.ScafallPlayer
 
 interface GuiHolder {
 

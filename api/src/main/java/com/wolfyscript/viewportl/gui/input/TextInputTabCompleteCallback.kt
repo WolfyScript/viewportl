@@ -17,7 +17,7 @@
  */
 package com.wolfyscript.viewportl.gui.input
 
-import com.wolfyscript.scafall.wrappers.ScafallPlayer
+import com.wolfyscript.scafall.wrappers.world.entity.ScafallPlayer
 import com.wolfyscript.viewportl.runtime.UIRuntime
 
 fun interface TextInputTabCompleteCallback {

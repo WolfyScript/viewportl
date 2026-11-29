@@ -8,21 +8,18 @@ import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
-import com.wolfyscript.viewportl.ui.layout.Alignment
-import com.wolfyscript.viewportl.ui.layout.Arrangement
-import com.wolfyscript.viewportl.ui.layout.slots
-import com.wolfyscript.viewportl.ui.viewProperties
 import com.wolfyscript.viewportl.foundation.Button
 import com.wolfyscript.viewportl.foundation.Column
 import com.wolfyscript.viewportl.foundation.Icon
 import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.gui.model.Store
 import com.wolfyscript.viewportl.gui.model.store
-import com.wolfyscript.viewportl.ui.modifier.Modifier
-import com.wolfyscript.viewportl.ui.modifier.fillMaxHeight
-import com.wolfyscript.viewportl.ui.modifier.fillMaxWidth
-import com.wolfyscript.viewportl.ui.modifier.height
-import com.wolfyscript.viewportl.ui.modifier.width
+import com.wolfyscript.viewportl.ui.layout.Alignment
+import com.wolfyscript.viewportl.ui.layout.Arrangement
+import com.wolfyscript.viewportl.ui.layout.dp
+import com.wolfyscript.viewportl.ui.layout.slots
+import com.wolfyscript.viewportl.ui.modifier.*
+import com.wolfyscript.viewportl.ui.viewProperties
 import com.wolfyscript.viewportl.viewportl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,21 +57,24 @@ fun Counter() {
 
     viewProperties(Key.viewportl("counter")) {
         title("<b>Counter")
-        size(9.slots, 3.slots)
+        size(16.slots, 9.slots)
     }
 
     Row(
-        modifier = Modifier
-            .height(3.slots) // limit height to 3 incase Counter is used in a bigger inventory
-            .fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxSize()
+            .texture(Key.minecraft("toast/tutorial"))
+            .padding(18.dp)
     ) {
         Icon(stack = createCounterStack(count))
 
-        Row(Modifier.width(3.slots), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxHeight().width(3.slots), Arrangement.Center, Alignment.CenterVertically) {
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween) {
-                Button(onClick = { countStore.increment() }) {
+                Button(
+                    onClick = { countStore.increment() }
+                ) {
                     Icon(stack = ItemStack(Items.CONCRETE.green()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Increment".deser().vanilla())
                     }.snapshot())
