@@ -90,7 +90,7 @@ dependencies {
 
     testImplementation(sharedLibs.bundles.testing)
 
-    api("org.jetbrains.compose.runtime:runtime:1.10.1") {
+    api("org.jetbrains.compose.runtime:runtime:1.12.2") {
         exclude("org.jetbrains.kotlin")
     }
 }
