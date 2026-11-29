@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.ui.modifier
 
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.ui.layout.Offset
 
@@ -13,6 +14,18 @@ import com.wolfyscript.viewportl.ui.layout.Offset
  */
 fun ModifierStackBuilder.drawToSlots(fn: InventoryDrawScope.() -> Unit) =
     push(ModifierTypes.inventoryDraw, InventoryDrawModifierDataImpl(fn))
+
+
+internal fun Registry<ModifierType<*, *>>.registerInventoryDrawModifier() {
+    register(
+        ModifierTypes.inventoryDraw.key.key,
+        createModifierType(
+            InventoryDrawModifierDataImpl::class.java,
+            InventoryDrawModifierNode::class.java,
+            null
+        )
+    )
+}
 
 interface InventoryDrawModifierData<T: InventoryDrawModifierNode> : ModifierData<T> {
 

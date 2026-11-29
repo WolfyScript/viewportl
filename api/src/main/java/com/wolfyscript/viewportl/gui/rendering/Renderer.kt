@@ -36,6 +36,15 @@ interface Renderer<C: RenderContext> {
 
     fun onViewChange(runtime: UIRuntime, view: View)
 
+    /**
+     * Called when a view is closed (e.g. its viewer was removed or the runtime was disposed).
+     *
+     * Renderers can use this to release per-view resources and to notify viewers that the view is gone.
+     */
+    fun onViewClosed(runtime: UIRuntime, view: View) {
+
+    }
+
     fun render(view: View, node: Node)
 
 }

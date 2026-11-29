@@ -18,12 +18,15 @@
 package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.Composable
+import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.ui.modifier.Modifier
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.clickable
 import com.wolfyscript.viewportl.ui.modifier.defaultMinSize
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.dp
+import com.wolfyscript.viewportl.ui.modifier.Modifier
+import com.wolfyscript.viewportl.ui.modifier.texture
 
 /**
  * Creates a clickable button composed of a horizontal row layout with default minimum
@@ -43,6 +46,7 @@ import com.wolfyscript.viewportl.ui.layout.dp
 fun Button(modifier: ModifierStackBuilder = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier
+            .texture(Key.minecraft("widget/button"), Key.minecraft("widget/button_highlighted"))
             .defaultMinSize(
                 ButtonDefaults.MinWidth,
                 ButtonDefaults.MinHeight

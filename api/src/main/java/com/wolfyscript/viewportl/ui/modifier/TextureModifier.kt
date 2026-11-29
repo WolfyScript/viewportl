@@ -5,6 +5,7 @@ import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
@@ -42,6 +43,10 @@ fun ModifierStackBuilder.texture(location: Key, focused: Key): ModifierStackBuil
 fun ModifierStackBuilder.texture(enabled: Key, disabled: Key, focused: Key): ModifierStackBuilder =
     push(enabled, disabled, focused)
 
+fun ModifierStackBuilder.textureRaw(enabled: Key, disabled: Key = enabled, focused: Key = enabled): ModifierStackBuilder {
+    return push(ModifierTypes.texture.resolveOrThrow().createTypedModifier(TextureModifierDataImpl(enabled, disabled, focused, false)))
+}
+
 private fun ModifierStackBuilder.push(enabled: Key, disabled: Key, focused: Key): ModifierStackBuilder {
     return push(
         ModifierTypes.texture.resolveOrThrow().createTypedModifier(TextureModifierDataImpl(enabled, disabled, focused))
@@ -53,6 +58,7 @@ interface TextureModifier : ModifierData<TextureModifierNode>, CustomPacketPaylo
     val enabled: Key
     val disabled: Key
     val focused: Key
+    val sprite: Boolean
 
     companion object {
 
@@ -62,9 +68,10 @@ interface TextureModifier : ModifierData<TextureModifierNode>, CustomPacketPaylo
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextureModifier> = StreamCodec.composite(
             Identifier.STREAM_CODEC, { it.enabled.toMc() },
             Identifier.STREAM_CODEC, { it.disabled.toMc() },
-            Identifier.STREAM_CODEC, { it.focused.toMc() }
-        ) { enabled, disabled, focused ->
-            TextureModifierDataImpl(enabled.toKey(), disabled.toKey(), focused.toKey())
+            Identifier.STREAM_CODEC, { it.focused.toMc() },
+            ByteBufCodecs.BOOL, TextureModifier::sprite
+        ) { enabled, disabled, focused, sprite ->
+            TextureModifierDataImpl(enabled.toKey(), disabled.toKey(), focused.toKey(), sprite)
         }
     }
 
@@ -74,9 +81,10 @@ interface TextureModifier : ModifierData<TextureModifierNode>, CustomPacketPaylo
 
 interface TextureModifierNode : ModifierNode {
 
-    val enabled: Key
-    val disabled: Key
-    val focused: Key
+    var enabled: Key
+    var disabled: Key
+    var focused: Key
+    var sprite: Boolean
 
 }
 
@@ -84,25 +92,28 @@ class TextureModifierDataImpl(
     override var enabled: Key,
     override var disabled: Key,
     override var focused: Key,
+    override val sprite: Boolean = true,
 ) : TextureModifier {
 
 
     override fun create(): TextureModifierNode {
-        return TextureModifierNodeImpl(enabled, disabled, focused)
+        return TextureModifierNodeImpl(enabled, disabled, focused, sprite)
     }
 
     override fun update(node: TextureModifierNode) {
-        enabled = node.enabled
-        disabled = node.disabled
-        focused = node.focused
+        node.enabled = enabled
+        node.disabled = disabled
+        node.focused = focused
+        node.sprite = sprite
     }
 
 }
 
 class TextureModifierNodeImpl(
-    override val enabled: Key,
-    override val disabled: Key,
-    override val focused: Key,
+    override var enabled: Key,
+    override var disabled: Key,
+    override var focused: Key,
+    override var sprite: Boolean,
 ) : TextureModifierNode {
 
     override fun onAttach() {

@@ -18,7 +18,6 @@
 
 package com.wolfyscript.viewportl.gui.interaction
 
-import com.wolfyscript.scafall.wrappers.ScafallPlayer
 import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.modifier.SlotInputModifierNode
@@ -50,5 +49,20 @@ interface InteractionHandler<C: InteractionContext> {
     fun findSlotInputAt(viewer: UUID, slotIndex: Int): SlotInputModifierNode?
 
     fun clicked(viewer: UUID, slotIndex: Int)
+
+    /**
+     * Called when a viewer clicks at the given pixel coordinates within a view.
+     *
+     * Used by views with coordinate-based interaction (e.g. custom UIs) instead of slot indices.
+     *
+     * @param viewer the viewer who clicked
+     * @param x the x coordinate in pixels, relative to the top-left corner of the view
+     * @param y the y coordinate in pixels, relative to the top-left corner of the view
+     * @param button the mouse button (0 = left, 1 = right, 2 = middle)
+     * @param state the click state (0 = press, 1 = release)
+     */
+    fun clickedAt(viewer: UUID, x: Int, y: Int, button: Int, state: Int) {
+
+    }
 
 }

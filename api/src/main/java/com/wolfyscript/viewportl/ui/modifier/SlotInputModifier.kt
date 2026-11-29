@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.ui.modifier
 
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 
 /**
@@ -26,6 +27,16 @@ fun ModifierStackBuilder.slotInput(
         value
     )
 )
+
+internal fun Registry<ModifierType<*, *>>.registerSlotInputModifier() {
+    register(
+        ModifierTypes.slot.key.key,
+        createModifierType(
+            SlotInputModifierImpl::class.java,
+            SlotInputModifierNode::class.java,
+        )
+    )
+}
 
 interface SlotInputEventScope {}
 
