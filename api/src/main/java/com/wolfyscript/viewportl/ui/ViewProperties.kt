@@ -6,7 +6,8 @@ import androidx.compose.runtime.remember
 import com.wolfyscript.scafall.adventure.deser
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.runtime.View
-import com.wolfyscript.viewportl.runtime.ViewType
+import com.wolfyscript.viewportl.runtime.ViewPropertyOverrider
+import com.wolfyscript.viewportl.runtime.InventoryViewType
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.gui.model.LocalView
 import net.kyori.adventure.text.Component
@@ -36,7 +37,7 @@ fun viewProperties(key: Key, config: ViewPropertyScope.() -> Unit) {
 }
 
 class ViewProperties(
-    val type: Type = Type(ViewType.CUSTOM),
+    val type: Type = Type(InventoryViewType.CHEST),
     val dimensions: Dimensions,
     val title: Title,
 ) {
@@ -60,7 +61,7 @@ class ViewProperties(
     }
 
     class Type(
-        val type: ViewType,
+        val type: InventoryViewType,
     )
 
 }
@@ -88,18 +89,20 @@ class ViewPropertiesOverride(
 class ViewPropertiesModifier(val view: View, val key: Key, val config: ViewPropertyScope.() -> Unit) :
     RememberObserver {
 
+    private val overrider: ViewPropertyOverrider? = view as? ViewPropertyOverrider
+
     override fun onRemembered() {
         val scope = ViewPropertyScopeImpl()
         scope.config()
-        view.overrideProperties(key, scope.build())
+        overrider?.overrideProperties(key, scope.build())
     }
 
     override fun onForgotten() {
-        view.removePropertiesOverride(key)
+        overrider?.removePropertiesOverride(key)
     }
 
     override fun onAbandoned() {
-        view.removePropertiesOverride(key)
+        overrider?.removePropertiesOverride(key)
     }
 
 }
@@ -112,7 +115,7 @@ interface ViewPropertyScope {
 
     fun size(width: Dp, height: Dp)
 
-    fun type(type: ViewType)
+    fun type(type: InventoryViewType)
 
 }
 
@@ -133,7 +136,7 @@ class ViewPropertyScopeImpl : ViewPropertyScope {
         this.dimensions = ViewProperties.Dimensions(width, height)
     }
 
-    override fun type(type: ViewType) {
+    override fun type(type: InventoryViewType) {
         this.type = ViewProperties.Type(type)
     }
 
