@@ -19,16 +19,24 @@ class TypedModifier<T, N> internal constructor(val type: ModifierType<T, N>, val
 
             override fun decode(input: RegistryFriendlyByteBuf): TypedModifier<*,*> {
                 val modifierType = ModifierType.STREAM_CODEC.decode(input)
-                return decodeTypedModifier(input, modifierType)
+                val decodedValue = decodeTypedModifier(input, modifierType)
+                if (decodedValue != null) {
+                    return decodedValue
+                }
+                throw IllegalStateException("Can't decode TypedModifier<*,*> without stream codec")
             }
 
-            private fun <T: ModifierData<N>, N: ModifierNode> decodeTypedModifier(input: RegistryFriendlyByteBuf, type: ModifierType<T,N>): TypedModifier<T, N> {
-                return TypedModifier(type, type.streamCodec.decode(input))
+            private fun <T: ModifierData<N>, N: ModifierNode> decodeTypedModifier(input: RegistryFriendlyByteBuf, type: ModifierType<T,N>): TypedModifier<T, N>? {
+                if (type.streamCodec == null)
+                    return null
+                return TypedModifier(type, type.streamCodec!!.decode(input))
             }
 
             private fun <T: ModifierData<*>> encodeModifier(output: RegistryFriendlyByteBuf, modifier: TypedModifier<T,*>) {
                 ModifierType.STREAM_CODEC.encode(output, modifier.type)
-                modifier.type.streamCodec.encode(output, modifier.value)
+                if (modifier.type.streamCodec != null) {
+                    modifier.type.streamCodec!!.encode(output, modifier.value)
+                }
             }
         }
 

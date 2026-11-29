@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.viewportl.ui.IntrinsicDimension
 import com.wolfyscript.viewportl.ui.IntrinsicSize
+import com.wolfyscript.viewportl.ui.LayoutCoordinates
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
@@ -67,7 +68,7 @@ interface ModifierStack {
      *
      * When not yet measured by [modifyMeasure], returns the [initialMeasure] as is.
      */
-    fun modifyLayout(initialMeasure: MeasureModification): MeasureModification
+    fun modifyLayout(coordinates: LayoutCoordinates): MeasureModification
 
     /**
      *
@@ -86,6 +87,25 @@ interface ModifierStack {
     fun <T : ModifierNode> firstOfType(nodeType: KClass<T>): T?
 
     fun <T : ModifierNode> forEachOfType(nodeType: KClass<T>, block: (T) -> Unit)
+
+    /**
+     * The stateful [ModifierNode]s of this stack, in the same order as the
+     * [ModifierData][ModifierData] entries of the stack builder they were built from.
+     */
+    val modifiers: List<ModifierNode>
+
+    /**
+     * Finds the closest parent coordinate system for this modifier node.
+     * If the [modifier] is a [LayoutModifierNode] then it returns the stored coordinate system for that exact modifier.
+     */
+    fun getClosestCoordinateSystemFor(modifier: ModifierNode): LayoutCoordinates?
+
+    /**
+     * The outer coordinate system visible to the parent [com.wolfyscript.viewportl.ui.Node]
+     */
+    val outerCoordinateSystem: LayoutCoordinates?
+
+    val innerMeasurements: MeasureModification?
 
 }
 

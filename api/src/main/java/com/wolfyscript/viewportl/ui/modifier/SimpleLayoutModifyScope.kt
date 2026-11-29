@@ -4,10 +4,6 @@ import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.coerceIn
-import com.wolfyscript.viewportl.ui.modifier.LayoutModification
-import com.wolfyscript.viewportl.ui.modifier.MeasureModification
-import com.wolfyscript.viewportl.ui.modifier.LayoutModifyScope
-import com.wolfyscript.viewportl.ui.modifier.MeasureModifyScope
 
 class SimpleLayoutModifyScope() : LayoutModifyScope {
 
@@ -47,8 +43,15 @@ class SimpleMeasureModifyScope(val incomingConstraints: Constraints) : MeasureMo
         val width = measuredWidth.coerceIn(incomingConstraints.minWidth, incomingConstraints.maxWidth)
         val height = measuredHeight.coerceIn(incomingConstraints.minHeight, incomingConstraints.maxHeight)
 
-        val additionalOffset = Offset((width - measuredWidth) / 2, (height - measuredHeight) / 2)
-        return SimpleMeasureModification(measuredWidth, measuredHeight, offset + additionalOffset)
+        val apparentToRealOffset = Offset((width - measuredWidth) / 2, (height - measuredHeight) / 2)
+        return SimpleMeasureModification(
+            measuredWidth,
+            measuredHeight,
+            width,
+            height,
+            position = offset,
+            apparentToRealCoordinateSystemOffset = apparentToRealOffset
+        )
     }
 
 }

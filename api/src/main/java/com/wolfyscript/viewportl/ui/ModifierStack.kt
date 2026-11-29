@@ -3,11 +3,12 @@ package com.wolfyscript.viewportl.ui
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
+import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.modifier.*
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
 
-class ModifierStackImpl : ModifierStack {
+class ModifierStackImpl() : ModifierStack {
 
     companion object {
         private const val ReuseNode = 0
@@ -26,7 +27,7 @@ class ModifierStackImpl : ModifierStack {
     }
 
     internal var data: List<TypedModifier<*, *>> = emptyList()
-    internal val modifiers: ArrayDeque<ModifierNode> = ArrayDeque()
+    override val modifiers: ArrayDeque<ModifierNode> = ArrayDeque()
     private var attached: Boolean = false
 
     /**
@@ -36,8 +37,16 @@ class ModifierStackImpl : ModifierStack {
      * multiple [com.wolfyscript.viewportl.ui.modifier.InventoryDrawModifierNode]s and other [ModifierNode]s that may use the layout info closest to them.
      * At the moment only the first entry is important, as it reflects the final modification step.
      */
-    private val modificationSnapshots: ArrayDeque<LayoutModification> = ArrayDeque()
+    private val modificationSnapshots: MutableList<LayoutModification> = mutableListOf()
 
+    override val outerCoordinateSystem: LayoutCoordinates?
+        get() {
+            return layoutCoordinates.firstOrNull { it != null }
+        }
+
+    override val innerMeasurements: MeasureModification? = null
+
+    private var layoutCoordinates: Array<LayoutCoordinates?> = emptyArray()
 
     /**
      * Whether the layout modification was performed and produced up-to-date [modificationSnapshots]
@@ -57,8 +66,7 @@ class ModifierStackImpl : ModifierStack {
                     }
 
                     UpdateNode -> {
-                        modificationSnapshots.clear() // TODO: only remove those that have changed?
-                        performedLayoutModification = false
+                        invalidateCache() // TODO: only remove those that have changed?
                         updateModifierUnsafe(next, modifier)
                     }
 
@@ -68,8 +76,7 @@ class ModifierStackImpl : ModifierStack {
                 }
             }
         } else if (previousData.isEmpty()) {
-            modificationSnapshots.clear()
-            performedLayoutModification = false
+            invalidateCache()
             modifiers.clear() // Modifiers should be empty already! just make sure... maybe an assert would be better
             for (newData in data) {
                 val modifier = newData.value.create()
@@ -79,8 +86,7 @@ class ModifierStackImpl : ModifierStack {
                 }
             }
         } else if (data.isEmpty()) {
-            modificationSnapshots.clear()
-            performedLayoutModification = false
+            invalidateCache()
             for (node in modifiers) {
                 node.onDetach()
             }
@@ -92,8 +98,7 @@ class ModifierStackImpl : ModifierStack {
     }
 
     private fun structuralChange() {
-        modificationSnapshots.clear()
-        performedLayoutModification = false
+        invalidateCache()
         // TODO: Structural update, for now just remove all and readd new
         for (node in modifiers) {
             node.onDetach()
@@ -108,11 +113,29 @@ class ModifierStackImpl : ModifierStack {
         }
     }
 
-    private fun <T: ModifierData<N>, N: ModifierNode> updateModifierUnsafe(next: TypedModifier<T, N>, modifier: ModifierNode) {
+    private fun <T : ModifierData<N>, N : ModifierNode> updateModifierUnsafe(
+        next: TypedModifier<T, N>,
+        modifier: ModifierNode,
+    ) {
         if (!next.type.nodeType.isInstance(modifier)) {
             throw IllegalStateException("Failed to update Modifier: Cannot convert $modifier to ${next.type}")
         }
         next.value.update(next.type.nodeType.cast(modifier))
+    }
+
+    private fun invalidateCache() {
+        performedLayoutModification = false
+        modificationSnapshots.clear()
+        layoutCoordinates = emptyArray()
+    }
+
+    override fun getClosestCoordinateSystemFor(modifier: ModifierNode): LayoutCoordinates? {
+        var index = modifiers.indexOf(modifier)
+        var coords: LayoutCoordinates? = null
+        while (coords == null && index >= 0 && index < layoutCoordinates.size) {
+            coords = layoutCoordinates[index--]
+        }
+        return coords
     }
 
     override fun modifyMeasure(
@@ -120,36 +143,49 @@ class ModifierStackImpl : ModifierStack {
     ): LayoutModification {
         if (modifiers.isEmpty()) return SimpleLayoutModification(nodeConstraints) { it }
         if (performedLayoutModification) {
-            return modificationSnapshots.firstOrNull() ?: SimpleLayoutModification(nodeConstraints) { it }
+            return modificationSnapshots.lastOrNull() ?: SimpleLayoutModification(nodeConstraints) { it }
         }
 
         val scope: LayoutModifyScope = SimpleLayoutModifyScope()
-        for (i in modifiers.indices) {
-            val modifier = modifiers[i]
+        for (modifier in modifiers) {
             if (modifier !is LayoutModifierNode) continue
 
             val latestModification = with(modifier) {
-                scope.modify(modificationSnapshots.firstOrNull()?.constraints ?: nodeConstraints)
+                scope.modify(modificationSnapshots.lastOrNull()?.constraints ?: nodeConstraints)
             }
-            modificationSnapshots.addFirst(latestModification)
+            modificationSnapshots.add(latestModification)
         }
         performedLayoutModification = true
-        return modificationSnapshots.firstOrNull() ?: SimpleLayoutModification(nodeConstraints) { it }
+        return modificationSnapshots.lastOrNull() ?: SimpleLayoutModification(nodeConstraints) { it }
     }
 
-    override fun modifyLayout(initialMeasure: MeasureModification): MeasureModification {
+    override fun modifyLayout(coordinates: LayoutCoordinates): MeasureModification {
         if (modificationSnapshots.isEmpty()) {
-            return initialMeasure
+            return SimpleMeasureModification(coordinates.width, coordinates.height)
         }
 
-        var currentMeasure: MeasureModification = initialMeasure
-        for (modification in modificationSnapshots) {
+        // Maps the calculated layout offset and dimensions to each modifier node
+        val layoutCoordinates: Array<LayoutCoordinates?> = arrayOfNulls(modifiers.size)
+        val layoutNodeIndices = modifiers.withIndex().filter { it.value is LayoutModifierNode }.map { it.index }
+
+        var state: MeasureModification = SimpleMeasureModification(
+            coordinates.width,
+            coordinates.height,
+            position = Offset.Zero
+        )
+        var layoutCoords = coordinates
+        for ((snapshotIdx, layoutModIdx) in layoutNodeIndices.asReversed().withIndex()) {
+            val modification = modificationSnapshots[modificationSnapshots.size - 1 - snapshotIdx]
             val scope = SimpleMeasureModifyScope(modification.constraints)
-            currentMeasure = with(modification) {
-                scope.measure(currentMeasure)
-            }
+            state = with(modification) { scope.measure(state) }
+
+            val modLayoutCoords = LayoutCoordinates(null, state.measuredWidth, state.measuredHeight, state.position)
+            layoutCoords.parent = modLayoutCoords
+            layoutCoords = modLayoutCoords
+            layoutCoordinates[layoutModIdx] = modLayoutCoords
         }
-        return currentMeasure
+        this.layoutCoordinates = layoutCoordinates
+        return state
     }
 
     override fun modifyIntrinsic(
@@ -285,16 +321,16 @@ class ModifierStackImpl : ModifierStack {
 
 class SimpleModifierStackBuilder : ModifierStackBuilder {
 
-    val stack = ArrayDeque<TypedModifier<*,*>>()
-    override val data: List<TypedModifier<*,*>>
+    val stack = ArrayDeque<TypedModifier<*, *>>()
+    override val data: List<TypedModifier<*, *>>
         get() = stack.toList()
 
-    override fun push(modifier: TypedModifier<*,*>): ModifierStackBuilder {
+    override fun push(modifier: TypedModifier<*, *>): ModifierStackBuilder {
         stack.add(modifier)
         return this
     }
 
-    override fun <T : ModifierType<D, N>, D : ModifierData<N>, N: ModifierNode> push(
+    override fun <T : ModifierType<D, N>, D : ModifierData<N>, N : ModifierNode> push(
         type: ValueReference<ModifierType<*, *>, T>,
         modifier: D,
     ): ModifierStackBuilder {

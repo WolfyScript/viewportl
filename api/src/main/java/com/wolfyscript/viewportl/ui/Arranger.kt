@@ -4,17 +4,23 @@ import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.ui.measurement.SimpleMeasureScope
 import com.wolfyscript.viewportl.ui.modifier.IntrinsicMeasureBlock
 import com.wolfyscript.viewportl.ui.modifier.ScopeDataModifierNode
-import com.wolfyscript.viewportl.ui.modifier.SimpleMeasureModification
 
 internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
 
     private val layoutDirection: LayoutDirection = LayoutDirection.LtR
-    override var width: Dp = Dp.Zero
+
+    override var innerCoordinateSystem: LayoutCoordinates = LayoutCoordinates(null, Dp.Zero, Dp.Zero)
         private set
-    override var height: Dp = Dp.Zero
+
+    override var outerCoordinateSystem: LayoutCoordinates = innerCoordinateSystem
         private set
-    override var position: Offset = Offset.Zero
+
+    override var outerPosition: Offset = Offset.Zero
     private var sizeOffset: Offset = Offset.Zero
+
+    /**
+     * The inner measurements of the [LayoutNode]
+     */
     internal var measurements: Measurements = Measurements()
         set(value) {
             val previous = field
@@ -24,6 +30,11 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
                 onMeasureChange()
             }
         }
+    override var width: Dp = Dp.Zero
+        private set
+    override var height: Dp = Dp.Zero
+        private set
+
     override val scopeData: Any?
         get() {
             var scopeData: Any? = null
@@ -37,7 +48,9 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
             node.forEachChild { child -> add(child.arranger) }
         }
 
-
+    /**
+     * The lastest incoming constraints used to measure the current [measurements].
+     */
     private var incomingConstraints: Constraints = Constraints()
 
     private var requiresRemeasure = false
@@ -53,9 +66,18 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         }
     }
 
+    /**
+     * Measures this Node's own dimensions based on the incoming [constraints] and the defined measure function [fn]
+     */
     private fun measureSelf(constraints: Constraints, fn: () -> Measurements): Placeable {
         incomingConstraints = constraints
         measurements = fn()
+
+        node.modifierStack.modifyLayout(innerCoordinateSystem)
+
+        outerCoordinateSystem = node.modifierStack.outerCoordinateSystem ?: innerCoordinateSystem
+        outerCoordinateSystem.parent = node.parent?.arranger?.innerCoordinateSystem
+
         return this
     }
 
@@ -63,15 +85,14 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         x: Dp,
         y: Dp,
     ) {
-        val modification = node.modifierStack.modifyLayout(SimpleMeasureModification(width, height, Offset.Zero))
-
-        this.position = Offset(x, y) + modification.offset
+        this.outerPosition = Offset(x, y)
+        outerCoordinateSystem.position = outerPosition
         afterPlace()
     }
 
     private fun afterPlace() {
         measurements.placeChildren.let { place ->
-            SimplePlacementScope().place()
+            SimplePlacementScope().apply { offset = sizeOffset }.place()
         }
         onLayoutChange()
     }
@@ -101,6 +122,8 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         height = measurements.height.coerceIn(incomingConstraints.minHeight, incomingConstraints.maxHeight)
         sizeOffset = Offset((width - measurements.width) / 2, (height - measurements.height) / 2)
 
+        innerCoordinateSystem.width = measurements.width
+        innerCoordinateSystem.height = measurements.height
         node.modifierStack.onMeasureChange()
     }
 

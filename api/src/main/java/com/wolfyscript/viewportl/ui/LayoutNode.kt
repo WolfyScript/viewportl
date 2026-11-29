@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
+import com.mojang.serialization.Codec
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
 import com.wolfyscript.viewportl.ui.layout.Constraints
@@ -17,6 +18,7 @@ import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.Modifier
 import com.wolfyscript.viewportl.ui.modifier.TypedModifier
 import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import java.util.concurrent.atomic.AtomicLong
@@ -179,6 +181,13 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
         val EmptyMeasurePolicy = MeasurePolicies.empty.resolveOrThrow().createTypedMeasurePolicy(EmptyMeasurePolicyImpl())
 
         /**
+         * Creates a new [LayoutNode] with the given [id], or a generated id if none is provided.
+         *
+         * Used to create nodes outside the api module (e.g. the client's root node).
+         */
+        fun create(id: Long = generateNodeId()): LayoutNode = LayoutNode(id)
+
+        /**
          * Wire codec for the entire [LayoutNode] subtree: the node [id], its children
          * (recursively), its [modifiers][ModifierStackBuilder] data and its [measurePolicy].
          *
@@ -201,7 +210,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
                     val modifierData = node.modifiers.data
                     output.writeVarInt(modifierData.size)
                     for (modifier in modifierData) {
-                        if (modifier.value is CustomPacketPayload) {
+                        if (modifier.type.streamCodec != null) {
                             TypedModifier.STREAM_CODEC.encode(output, modifier)
                         }
                     }
@@ -233,6 +242,44 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
                 }
             )
         }
+
+        /**
+         * Wire codec for the flat content of a single [LayoutNode]: its [id], its
+         * [modifiers][ModifierStackBuilder] data and its [measurePolicy].
+         *
+         * Unlike [STREAM_CODEC], the children are not encoded: structural
+         * (parent/child) information is carried by the insert/remove/move payloads,
+         * which reference node ids only. Decoded nodes are detached.
+         *
+         * Only modifiers whose data is a [CustomPacketPayload] are encoded.
+         */
+        val FLAT_STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutNode> = StreamCodec.of(
+            { output, node ->
+                output.writeVarLong(node.id)
+
+                val encodableModifiers = node.modifiers.data.filter { it.type.streamCodec != null }
+                output.writeVarInt(encodableModifiers.size)
+                for (modifier in encodableModifiers) {
+                    TypedModifier.STREAM_CODEC.encode(output, modifier)
+                }
+
+                TypedMeasurePolicy.STREAM_CODEC.encode(output, node.measurePolicy)
+            },
+            { input ->
+                val node = LayoutNode(input.readVarLong())
+
+                val modifierCount = input.readVarInt()
+                val builder = SimpleModifierStackBuilder()
+                for (i in 0 until modifierCount) {
+                    builder.push(TypedModifier.STREAM_CODEC.decode(input))
+                }
+                node.modifiers = builder
+
+                node.measurePolicy = TypedMeasurePolicy.STREAM_CODEC.decode(input)
+
+                node
+            }
+        )
 
     }
 

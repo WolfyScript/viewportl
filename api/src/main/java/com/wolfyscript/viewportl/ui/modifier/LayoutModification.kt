@@ -39,9 +39,21 @@ interface MeasureModification {
      */
     val measuredHeight: Dp
 
+    val width: Dp
+
+    val height: Dp
+
     /**
-     * The additional offset relative to the previous Nodes origin
+     * The position relative to the previous Nodes origin
      */
-    val offset: Offset
+    val position: Offset
+
+    /**
+     * Each Node and Modifier has an apparent and real coordinate system.
+     * This value converts positions in the apparent coordinate system (dimensions visible to the parent) to the centred real coordinate system (inset position and dimensions).
+     *
+     * e.g. PaddingModifier has a real coordinate system positioned at (start, top) within the apparent coordinate system.
+     */
+    val apparentToRealCoordinateSystemOffset: Offset
 
 }

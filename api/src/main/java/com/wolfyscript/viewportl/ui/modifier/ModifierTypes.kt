@@ -1,8 +1,13 @@
 package com.wolfyscript.viewportl.ui.modifier
 
+import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.scafall.registry.referenced
+import com.wolfyscript.viewportl.foundation.layout.IntrinsicHeightModifier
+import com.wolfyscript.viewportl.foundation.layout.IntrinsicWidthModifier
+import com.wolfyscript.viewportl.foundation.layout.IntrinsicsHeightModifierNode
+import com.wolfyscript.viewportl.foundation.layout.IntrinsicsWidthModifierNode
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.viewportl
 
@@ -26,13 +31,15 @@ object ModifierTypes {
     // values only
     val size = create<SizeModifier, SizeModifierNode>("size")
     val defaultMinSize = create<DefaultMinSizeModifier, DefaultMinSizeModifierNode>("default_min_size")
+    val intrinsicWidth = create<IntrinsicWidthModifier, IntrinsicsWidthModifierNode>("intrinsic_width")
+    val intrinsicHeight = create<IntrinsicHeightModifier, IntrinsicsHeightModifierNode>("intrinsic_height")
     val fill = create<FillModifierData, FillModifierNode>("fill")
     val padding = create<PaddingModifier, PaddingModifierNode>("padding")
     val layoutWeight = create<LayoutWeightModifier, LayoutWeightNode>("layout_weight")
     val texture = create<TextureModifierDataImpl, TextureModifierNode>("texture")
 
     private inline fun <reified D: ModifierData<N>, reified N: ModifierNode> create(key: String): ValueReference<ModifierType<*, *>, ModifierType<D, N>> {
-        return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference()
+        return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }
     }
 
 }

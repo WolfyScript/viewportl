@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.ui.layout
 
+import com.wolfyscript.viewportl.ui.LayoutCoordinates
 import com.wolfyscript.viewportl.ui.Node
 
 /**
@@ -25,7 +26,21 @@ interface NodeArranger : Measurable, Placeable {
      */
     val node: Node
 
-    val position: Offset
+    /**
+     * The outer position of the [node] in the parent [Node]
+     */
+    val outerPosition: Offset
+
+    /**
+     * The inner coordinate system of the [node] itself. This coordinate system is visible and linked to child [NodeArranger.outerCoordinateSystem]s.
+     * It may equal the [outerCoordinateSystem] if no layout modifiers are applied.
+     */
+    val innerCoordinateSystem: LayoutCoordinates
+
+    /**
+     * The outer coordinate system of the [node], linked to and placed in the parent [Node]s inner coordinate system.
+     */
+    val outerCoordinateSystem: LayoutCoordinates
 
     /**
      * Remeasures the [Node] based on the given [constraints] (if they are different from the previous constraints).

@@ -1,28 +1,68 @@
 package com.wolfyscript.viewportl.foundation.layout
 
+import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.IntrinsicSize
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.layout.constrain
 import com.wolfyscript.viewportl.ui.modifier.*
+import com.wolfyscript.viewportl.viewportl
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.Identifier
 
 fun ModifierStackBuilder.width(intrinsicSize: IntrinsicSize) =
-    push(IntrinsicWidthModifier(intrinsicSize, true))
+    push(ModifierTypes.intrinsicWidth, IntrinsicWidthModifier(intrinsicSize, true))
 
 fun ModifierStackBuilder.height(intrinsicSize: IntrinsicSize) =
-    push(IntrinsicHeightModifier(intrinsicSize, true))
+    push(ModifierTypes.intrinsicHeight, IntrinsicHeightModifier(intrinsicSize, true))
 
 fun ModifierStackBuilder.requiredWidth(intrinsicSize: IntrinsicSize) =
-    push(IntrinsicWidthModifier(intrinsicSize, false))
+    push(ModifierTypes.intrinsicWidth, IntrinsicWidthModifier(intrinsicSize, false))
 
 fun ModifierStackBuilder.requiredHeight(intrinsicSize: IntrinsicSize) =
-    push(IntrinsicHeightModifier(intrinsicSize, false))
+    push(ModifierTypes.intrinsicHeight, IntrinsicHeightModifier(intrinsicSize, false))
 
-private class IntrinsicWidthModifier(
+internal fun Registry<ModifierType<*, *>>.registerIntrinsicModifiers() {
+    register(
+        ModifierTypes.intrinsicWidth.key.key,
+        createModifierType(
+            IntrinsicWidthModifier::class.java,
+            IntrinsicsWidthModifierNode::class.java,
+            IntrinsicWidthModifier.STREAM_CODEC
+        )
+    )
+    register(
+        ModifierTypes.intrinsicHeight.key.key,
+        createModifierType(
+            IntrinsicHeightModifier::class.java,
+            IntrinsicsHeightModifierNode::class.java,
+            IntrinsicHeightModifier.STREAM_CODEC
+        )
+    )
+}
+
+class IntrinsicWidthModifier(
     val width: IntrinsicSize,
     val enforceIncoming: Boolean,
-) : ModifierData<IntrinsicsWidthModifierNode> {
+) : ModifierData<IntrinsicsWidthModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/intrinsic_width").toMc()
+        val TYPE: CustomPacketPayload.Type<IntrinsicWidthModifier> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, IntrinsicWidthModifier> = StreamCodec.composite(
+            IntrinsicSize.STREAM_CODEC, IntrinsicWidthModifier::width,
+            ByteBufCodecs.BOOL, IntrinsicWidthModifier::enforceIncoming,
+        ) { width, enforceIncoming ->
+            IntrinsicWidthModifier(width, enforceIncoming)
+        }
+    }
 
     override fun create(): IntrinsicsWidthModifierNode = IntrinsicsWidthModifierNode(width, enforceIncoming)
 
@@ -31,9 +71,11 @@ private class IntrinsicWidthModifier(
         node.enforceIncoming = this.enforceIncoming
     }
 
+    override fun type(): CustomPacketPayload.Type<IntrinsicWidthModifier> = TYPE
+
 }
 
-private class IntrinsicsWidthModifierNode(
+class IntrinsicsWidthModifierNode(
     var width: IntrinsicSize,
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {
@@ -78,10 +120,23 @@ private class IntrinsicsWidthModifierNode(
 
 }
 
-private class IntrinsicHeightModifier(
+class IntrinsicHeightModifier(
     val height: IntrinsicSize,
     val enforceIncoming: Boolean,
-) : ModifierData<IntrinsicsHeightModifierNode> {
+) : ModifierData<IntrinsicsHeightModifierNode>, CustomPacketPayload {
+
+    companion object {
+
+        val ID: Identifier = Key.viewportl("modifier/intrinsic_height").toMc()
+        val TYPE: CustomPacketPayload.Type<IntrinsicHeightModifier> = CustomPacketPayload.Type(ID)
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, IntrinsicHeightModifier> = StreamCodec.composite(
+            IntrinsicSize.STREAM_CODEC, IntrinsicHeightModifier::height,
+            ByteBufCodecs.BOOL, IntrinsicHeightModifier::enforceIncoming,
+        ) { width, enforceIncoming ->
+            IntrinsicHeightModifier(width, enforceIncoming)
+        }
+    }
 
     override fun create(): IntrinsicsHeightModifierNode = IntrinsicsHeightModifierNode(height, enforceIncoming)
 
@@ -90,9 +145,11 @@ private class IntrinsicHeightModifier(
         node.enforceIncoming = this.enforceIncoming
     }
 
+    override fun type(): CustomPacketPayload.Type<IntrinsicHeightModifier> = TYPE
+
 }
 
-private class IntrinsicsHeightModifierNode(
+class IntrinsicsHeightModifierNode(
     var height: IntrinsicSize,
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {

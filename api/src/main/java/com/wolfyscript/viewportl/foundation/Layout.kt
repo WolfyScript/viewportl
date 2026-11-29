@@ -1,13 +1,14 @@
 package com.wolfyscript.viewportl.foundation
 
+import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReusableComposeNode
-import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
+import com.wolfyscript.viewportl.gui.model.LocalView
+import com.wolfyscript.viewportl.runtime.NodeChangeTarget
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.ModelNodeApplier
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.Node
-import com.wolfyscript.viewportl.ui.Node.Companion.SetMeasurePolicy
-import com.wolfyscript.viewportl.ui.Node.Companion.SetModifier
 import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
 
 /**
@@ -17,6 +18,11 @@ import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
  * the [measurePolicy] and [modifier] on the underlying node, and places [content]
  * inside it. The children are measured and positioned by the supplied measure policy.
  *
+ * Whenever the [measurePolicy] or [modifier] of an existing node changes, the owning
+ * view is notified via
+ * [onNodeContentChanged][com.wolfyscript.viewportl.runtime.NodeChangeTarget.onNodeContentChanged],
+ * if it supports it, allowing it to send an update payload to remote viewers.
+ *
  * @param modifier A [ModifierStackBuilder] callback used to build the modifier stack
  *        applied to this layout node.
  * @param content The composable lambda that produces the children of this layout.
@@ -25,11 +31,21 @@ import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
  */
 @Composable
 fun Layout(modifier: ModifierStackBuilder, content: @Composable () -> Unit, measurePolicy: TypedMeasurePolicy<*>) {
-    ReusableComposeNode<Node, ModelNodeApplier>(
+    val view = LocalView.current
+    ReusableComposeNode<Node, AbstractApplier<Node>>(
         factory = Node.Constructor,
         update = {
-            set(measurePolicy, SetMeasurePolicy)
-            set(modifier, SetModifier)
+            // The blocks only run when the value actually changes (or on first
+            // insertion), so onNodeContentChanged is a no-op for unchanged nodes
+            // and for nodes that have not been sent yet (cache miss).
+            set(measurePolicy) {
+                this.measurePolicy = measurePolicy
+                (view as? NodeChangeTarget)?.onNodeContentChanged(this as LayoutNode)
+            }
+            set(modifier) {
+                this.modifiers = modifier
+                (view as? NodeChangeTarget)?.onNodeContentChanged(this as LayoutNode)
+            }
         },
         content = content
     )

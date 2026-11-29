@@ -64,20 +64,16 @@ fun Box(modifier: ModifierStackBuilder) {
 
 internal fun Registry<MeasurePolicyType<*>>.registerBoxMeasurePolicy() {
     register(MeasurePolicies.box.key.key, createMeasurePolicyType(BoxMeasurePolicy.STREAM_CODEC))
-    register(MeasurePolicies.boxEmpty.key.key, createMeasurePolicyType(EmptyBoxMeasurePolicyImpl.STREAM_CODEC))
+    register(MeasurePolicies.boxEmpty.key.key, createMeasurePolicyType(EmptyBoxMeasurePolicy.STREAM_CODEC))
 }
 
-private val EmptyBoxMeasurePolicy = EmptyBoxMeasurePolicyImpl()
 
 /**
  * A [MeasurePolicy] that produces an empty box layout, ignoring all child measurables.
  */
-class EmptyBoxMeasurePolicyImpl internal constructor() : MeasurePolicy {
+object EmptyBoxMeasurePolicy : MeasurePolicy {
 
-    companion object {
-        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, EmptyBoxMeasurePolicyImpl> =
-            StreamCodec.unit(EmptyBoxMeasurePolicy)
-    }
+    internal val STREAM_CODEC = StreamCodec.unit<RegistryFriendlyByteBuf, EmptyBoxMeasurePolicy>(this)
 
     override fun MeasureScope.measure(
         measurables: List<Measurable>,

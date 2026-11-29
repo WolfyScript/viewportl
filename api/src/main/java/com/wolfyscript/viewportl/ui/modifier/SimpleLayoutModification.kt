@@ -3,9 +3,6 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.layout.Dp
-import com.wolfyscript.viewportl.ui.modifier.LayoutModification
-import com.wolfyscript.viewportl.ui.modifier.MeasureModification
-import com.wolfyscript.viewportl.ui.modifier.MeasureModifyScope
 
 class SimpleLayoutModification(
     override val constraints: Constraints,
@@ -15,5 +12,8 @@ class SimpleLayoutModification(
 class SimpleMeasureModification(
     override val measuredWidth: Dp,
     override val measuredHeight: Dp,
-    override val offset: Offset
+    override val width: Dp = measuredWidth,
+    override val height: Dp = measuredHeight,
+    override val position: Offset = Offset.Zero,
+    override val apparentToRealCoordinateSystemOffset: Offset = Offset.Zero
 ) : MeasureModification

@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.foundation.layout.registerIntrinsicModifiers
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -11,14 +12,21 @@ import net.minecraft.resources.Identifier
 fun <T: ModifierData<N>, N: ModifierNode> createModifierType(
     dataType: Class<T>,
     nodeType: Class<N>,
-    streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>
+    streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>? = null
 ): ModifierType<T, *> {
     return SimpleModifierType(streamCodec, dataType, nodeType)
 }
 
 fun Registry<ModifierType<*, *>>.registerModifierTypes(): Registry<ModifierType<*, *>> {
+    registerClickableModifier()
+    registerInventoryDrawModifier()
+    registerLayoutModifier()
+    registerSlotInputModifier()
+    registerScrollSelectableModifier()
+
     registerSizeModifier()
     registerDefaultMinSizeModifier()
+    registerIntrinsicModifiers()
     registerFillModifier()
     registerPaddingModifier()
     registerLayoutWeightModifier()
@@ -95,12 +103,12 @@ interface ModifierType<T: ModifierData<N>, N: ModifierNode> {
 
     val nodeType: Class<N>
 
-    val streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>
+    val streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>?
 
 }
 
 private class SimpleModifierType<T: ModifierData<N>, N: ModifierNode>(
-    override val streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>,
+    override val streamCodec: StreamCodec<in RegistryFriendlyByteBuf, T>?,
     override val dataType: Class<T>,
     override val nodeType: Class<N>
 ) : ModifierType<T, N>

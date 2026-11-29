@@ -61,6 +61,10 @@ class PaddingModifier(
     }
 
     override fun update(node: PaddingModifierNode) {
+        node.start = start
+        node.top = top
+        node.end = end
+        node.bottom = bottom
     }
 
     override fun type(): CustomPacketPayload.Type<PaddingModifier> = TYPE
@@ -68,10 +72,10 @@ class PaddingModifier(
 }
 
 class PaddingModifierNode(
-    val start: Dp = Dp.Zero,
-    val top: Dp = Dp.Zero,
-    val end: Dp = Dp.Zero,
-    val bottom: Dp = Dp.Zero,
+    internal var start: Dp = Dp.Zero,
+    internal var top: Dp = Dp.Zero,
+    internal var end: Dp = Dp.Zero,
+    internal var bottom: Dp = Dp.Zero,
 ) : LayoutModifierNode {
 
     override fun LayoutModifyScope.modify(

@@ -353,7 +353,9 @@ class FillModifierNode(
                 minHeight,
                 constraints.maxHeight
             )
-        ) { it }
+        ) {
+            modifyMeasure(it.measuredWidth, it.measuredHeight, Offset.Zero)
+        }
     }
 
     override fun onAttach() {

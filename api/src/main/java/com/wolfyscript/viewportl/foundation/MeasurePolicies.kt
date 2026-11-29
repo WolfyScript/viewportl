@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.foundation
 
+import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.scafall.registry.referenced
@@ -20,7 +21,7 @@ import com.wolfyscript.viewportl.viewportl
 object MeasurePolicies {
 
     val box = create<MeasurePolicyType<BoxMeasurePolicy>>("box")
-    val boxEmpty = create<MeasurePolicyType<EmptyBoxMeasurePolicyImpl>>("box_empty")
+    val boxEmpty = create<MeasurePolicyType<EmptyBoxMeasurePolicy>>("box_empty")
     val row = create<MeasurePolicyType<RowMeasurePolicy>>("row")
     val column = create<MeasurePolicyType<ColumnMeasurePolicy>>("column")
     val flow = create<MeasurePolicyType<FlowMeasurePolicy>>("flow")
@@ -29,7 +30,7 @@ object MeasurePolicies {
     val slot = create<MeasurePolicyType<SlotMeasurePolicy>>("slot")
 
     private inline fun <reified T: MeasurePolicyType<*>> create(key: String) : ValueReference<MeasurePolicyType<*>, T> {
-        return ViewportlRegistryTypes.measurePolicies.key.referenced<MeasurePolicyType<*>, T>(Key.viewportl(key)).reference()
+        return ViewportlRegistryTypes.measurePolicies.key.referenced<MeasurePolicyType<*>, T>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }
     }
 
 }

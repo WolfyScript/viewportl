@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.layout.Constraints
 
 /**
@@ -25,6 +25,14 @@ import com.wolfyscript.viewportl.ui.layout.Constraints
  */
 fun ModifierStackBuilder.modifyLayout(modifyFn: LayoutModifyScope.(Constraints) -> LayoutModification): ModifierStackBuilder =
     push(ModifierTypes.layout, LayoutModifierData(modifyFn))
+
+
+internal fun Registry<ModifierType<*, *>>.registerLayoutModifier() {
+    register(
+        ModifierTypes.layout.key.key,
+        createModifierType(LayoutModifierData::class.java, LayoutModifierNode::class.java)
+    )
+}
 
 class LayoutModifierData(
     val layoutFn: LayoutModifyScope.(Constraints) -> LayoutModification,
