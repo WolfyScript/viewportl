@@ -18,32 +18,44 @@
 package com.wolfyscript.viewportl.spigotlike.gui.factories
 
 import com.wolfyscript.viewportl.Viewportl
-import com.wolfyscript.viewportl.common.gui.factories.GuiFactoryCommon
-import com.wolfyscript.viewportl.runtime.UIRuntime
-import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
+import com.wolfyscript.viewportl.common.gui.factories.ServerUIFactoryCommon
+import com.wolfyscript.viewportl.gui.rendering.Renderer
+import com.wolfyscript.viewportl.runtime.*
 import com.wolfyscript.viewportl.spigotlike.gui.inventoryui.interaction.SpigotLikeInvUIInteractionHandler
 import org.bukkit.plugin.Plugin
 import java.util.*
 import kotlin.coroutines.CoroutineContext
 
-abstract class SpigotLikeGuiFactoryImpl(val bukkitPlugin: Plugin) : GuiFactoryCommon() {
+abstract class SpigotLikeServerUIFactoryImpl(val bukkitPlugin: Plugin) : ServerUIFactoryCommon() {
 
-    override fun createUIRuntime(
+    /**
+     * Creates the [Renderer] used to render inventory-style views on this platform.
+     */
+    abstract fun createInventoryRenderer(): Renderer<*>
+
+    override fun createRuntime(
         viewportl: Viewportl,
         parentCoroutineContext: CoroutineContext,
-        viewer: UUID
-    ): UIRuntime {
-        return UIRuntime.create(
-            viewportl,
-            parentCoroutineContext,
-            viewer,
-            renderer = createInventoryRenderer(),
-            interactionHandler = createInventoryInteractionHandler(),
+        owner: UUID,
+    ): CompositionRuntime {
+        return CompositionRuntime(
+            viewportl = viewportl,
+            parentCoroutineContext = parentCoroutineContext,
+            owner = owner,
+            frameDriver = PulseFrameDriver(),
+            viewFactory = { runtime, viewer, content ->
+                ComposedView(
+                    runtime,
+                    viewer,
+                    ServerInventoryViewBackend(
+                        InventoryViewType.CHEST,
+                        content,
+                        createInventoryRenderer(),
+                        SpigotLikeInvUIInteractionHandler(bukkitPlugin)
+                    )
+                )
+            }
         )
-    }
-
-    override fun createInventoryInteractionHandler(): InteractionHandler<*> {
-        return SpigotLikeInvUIInteractionHandler(bukkitPlugin)
     }
 
 }

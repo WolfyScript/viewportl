@@ -20,6 +20,7 @@ package com.wolfyscript.viewportl.spigotlike.gui.inventoryui.interaction
 import com.google.common.collect.Multimap
 import com.google.common.collect.Multimaps
 import com.wolfyscript.viewportl.runtime.GuiHolder
+import com.wolfyscript.viewportl.runtime.ServerInventoryViewBackend
 import com.wolfyscript.viewportl.spigotlike.gui.inventoryui.BukkitInventoryGuiHolder
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -41,9 +42,12 @@ class InventoryUIListener() : Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     fun onInvClick(event: InventoryClickEvent) {
         withHolder(event.inventory.holder) {
-            val interactionHandler = runtime.interactionHandler
-            if (interactionHandler is SpigotLikeInvUIInteractionHandler) {
-                interactionHandler.onClick(InventoryUIInteractionContext(runtime, event))
+            val backend = currentView.backend
+            if (backend is ServerInventoryViewBackend) {
+                val interactionHandler = backend.interactionHandler
+                if (interactionHandler is SpigotLikeInvUIInteractionHandler) {
+                    interactionHandler.onClick(InventoryUIInteractionContext(runtime, event))
+                }
             }
         }
     }
@@ -58,7 +62,11 @@ class InventoryUIListener() : Listener {
                 return@withHolder
             }
             if (runtime.views[event.whoClicked.uniqueId] == null) return@withHolder
-            val interactionHandler = runtime.interactionHandler
+            val backend = currentView.backend
+            if (backend !is ServerInventoryViewBackend) {
+                return@withHolder
+            }
+            val interactionHandler = backend.interactionHandler
             if (interactionHandler !is SpigotLikeInvUIInteractionHandler) {
                 return@withHolder
             }
