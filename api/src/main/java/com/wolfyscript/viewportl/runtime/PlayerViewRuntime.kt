@@ -4,8 +4,8 @@ import kotlin.coroutines.CoroutineContext
 
 interface PlayerViewRuntime {
 
-    var activeRuntime: UIRuntime?
+    var activeRuntime: CompositionRuntime?
 
-    fun getOwn(coroutineContext: CoroutineContext): UIRuntime
+    fun getOwn(coroutineContext: CoroutineContext): CompositionRuntime
 
 }
