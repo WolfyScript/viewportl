@@ -41,7 +41,7 @@ tasks {
                 "version" to project.version,
                 "minecraftVersion" to sharedLibs.versions.minecraft.get(),
                 "fabricLoaderVersion" to sharedLibs.versions.fabric.loader.get(),
-                "scafallVersion" to sharedLibs.versions.scafall.get(),
+                "scafallVersion" to libs.versions.scafall.get(),
                 "javaVersion" to kotlin.target.compilerOptions.jvmTarget.get().target
             )
         }

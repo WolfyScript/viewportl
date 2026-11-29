@@ -1,0 +1,13 @@
+[versions]
+scafall = "1.0-alpha.4.0-SNAPSHOT"
+
+[libraries]
+scafall-core = { module = "com.wolfyscript.scafall.core:core", version.ref = "scafall" }
+scafall-identifiers = { module = "com.wolfyscript.scafall.identifiers:identifiers", version.ref = "scafall" }
+scafall-wrappers = { module = "com.wolfyscript.scafall.wrappers:wrappers", version.ref = "scafall" }
+scafall-scheduler = { module = "com.wolfyscript.scafall.scheduler:scheduler", version.ref = "scafall" }
+scafall-adventureutils = { module = "com.wolfyscript.scafall.adventure-utils:adventure-utils", version.ref = "scafall" }
+scafall-wrappers-spigot = { module = "com.wolfyscript.scafall.wrappers:wrappers-spigot", version.ref = "scafall" }
+
+[bundles]
+scafall = [ "scafall-core", "scafall-identifiers", "scafall-wrappers", "scafall-scheduler", "scafall-adventureutils" ]

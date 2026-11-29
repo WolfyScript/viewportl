@@ -72,9 +72,11 @@ tasks {
 
 val Project.sharedLibs
     get() = extensions.getByType(org.gradle.accessors.dm.LibrariesForSharedLibs::class.java)
+val Project.libs
+    get() = extensions.getByType(org.gradle.accessors.dm.LibrariesForLibs::class.java)
 
 dependencies {
-    api(sharedLibs.scafall.api)
+    api(libs.bundles.scafall)
     implementation(sharedLibs.bundles.jetbrains)
 
     compileOnly(sharedLibs.inject.guice)

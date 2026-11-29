@@ -31,6 +31,7 @@ repositories {
 
 dependencies {
     compileOnly(files(sharedLibs::class.java.protectionDomain.codeSource.location))
+    compileOnly(files(libs::class.java.protectionDomain.codeSource.location))
 
     implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:${sharedLibs.versions.kotlin.get()}")
     implementation(sharedLibs.plugins.paperweight.userdev.depNotation())
