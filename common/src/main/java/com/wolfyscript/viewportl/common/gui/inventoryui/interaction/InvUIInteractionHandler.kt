@@ -48,7 +48,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
     protected fun getSlotInputFor(slot: Int, root: Node): SlotInputModifierNode? {
         val (x, y) = slot.slotToVec()
         var currentNode = root
-        var totalOffset: Offset = root.arranger.position
+        var totalOffset: Offset = root.arranger.outerPosition
         var modifier: SlotInputModifierNode? = null
 
         var processing = true
@@ -57,7 +57,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
             currentNode.forEachChild { node ->
                 if (withinBounds(x, y, node, totalOffset)) {
                     currentNode = node
-                    totalOffset += currentNode.arranger.position
+                    totalOffset += currentNode.arranger.outerPosition
                     intersects = true
                     modifier = node.modifierStack.firstOfType(SlotInputModifierNode::class)
                     if (modifier != null) {
@@ -76,7 +76,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
     protected fun onClick(slot: Int, root: Node) {
         val (x, y) = slot.slotToVec()
         var currentNode = root
-        var totalOffset: Offset = root.arranger.position
+        var totalOffset: Offset = root.arranger.outerPosition
 
         val scope = PointerEventScopeImpl()
         var processing = true
@@ -85,7 +85,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
             currentNode.forEachChild { node ->
                 if (withinBounds(x, y, node, totalOffset)) {
                     currentNode = node
-                    totalOffset += currentNode.arranger.position
+                    totalOffset += currentNode.arranger.outerPosition
                     intersects = true
 
                     node.modifierStack.firstOfType(ClickableModifierNode::class)?.let {
@@ -105,7 +105,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
     protected fun onScrollSelectSubmit(slot: Int, root: Node, selectedItem: Int) {
         val (x, y) = slot.slotToVec()
         var currentNode = root
-        var totalOffset: Offset = root.arranger.position
+        var totalOffset: Offset = root.arranger.outerPosition
 
         var processing = true
         while (processing) {
@@ -113,7 +113,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
             currentNode.forEachChild { node ->
                 if (withinBounds(x, y, node, totalOffset)) {
                     currentNode = node
-                    totalOffset += currentNode.arranger.position
+                    totalOffset += currentNode.arranger.outerPosition
                     intersects = true
 
                     node.modifierStack.firstOfType(ScrollSelectableModifierNode::class)?.onSubmit(selectedItem)
@@ -127,8 +127,8 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
     }
 
     protected fun withinBounds(x: Int, y: Int, node: Node, parentOffset: Offset): Boolean {
-        val posX = (node.arranger.position.x + parentOffset.x).roundToSlots()
-        val posY = (node.arranger.position.y + parentOffset.y).roundToSlots()
+        val posX = (node.arranger.outerPosition.x + parentOffset.x).roundToSlots()
+        val posY = (node.arranger.outerPosition.y + parentOffset.y).roundToSlots()
 
         return x >= posX && x < posX + node.arranger.width.roundToSlots() &&
             y >= posY && y < posY + node.arranger.height.roundToSlots()

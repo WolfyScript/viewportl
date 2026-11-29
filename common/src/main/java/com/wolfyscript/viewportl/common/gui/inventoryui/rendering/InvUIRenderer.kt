@@ -25,10 +25,10 @@ abstract class InvUIRenderer<T : InvUIRenderContext>(val contextType: Class<T>) 
             while (current.parent != null) {
                 current = current.parent!!
                 startOffset =
-                    Offset(startOffset.x + current.arranger.position.x, startOffset.y + current.arranger.position.y)
+                    Offset(startOffset.x + current.arranger.outerPosition.x, startOffset.y + current.arranger.outerPosition.y)
             }
         } else {
-            startOffset = node.arranger.position // Root node usually 0,0
+            startOffset = node.arranger.outerPosition // Root node usually 0,0
         }
         render(node, startOffset)
     }
@@ -37,8 +37,8 @@ abstract class InvUIRenderer<T : InvUIRenderContext>(val contextType: Class<T>) 
         val drawMod =
             node.modifierStack.firstOfType(InventoryDrawModifierNode::class) // TODO: support multiple draw modifiers per Node
         val nodeOffset = Offset(
-            x = offset.x + node.arranger.position.x,
-            y = offset.y + node.arranger.position.y
+            x = offset.x + node.arranger.outerPosition.x,
+            y = offset.y + node.arranger.outerPosition.y
         )
         if (drawMod != null) {
             val scope: InventoryDrawScope =

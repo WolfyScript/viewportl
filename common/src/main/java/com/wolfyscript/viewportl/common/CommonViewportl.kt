@@ -23,12 +23,12 @@ import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.ViewportlClient
 import com.wolfyscript.viewportl.ViewportlServer
 import com.wolfyscript.viewportl.common.registry.CommonViewportlRegistries
-import com.wolfyscript.viewportl.registry.ViewportlRegistries
-import com.wolfyscript.viewportl.runtime.ViewportlUIRuntimeManager
 
 abstract class CommonViewportl : Viewportl, BasicModule<ViewportlServer, ViewportlClient>() {
 
-    override val registries: ViewportlRegistries = CommonViewportlRegistries(this)
-    override val guiManager: ViewportlUIRuntimeManager = ViewportlUIRuntimeManager.create(this)
+    override val registries: CommonViewportlRegistries = CommonViewportlRegistries(this)
 
+    init {
+        registries.initRegistries()
+    }
 }
