@@ -1,0 +1,252 @@
+package com.wolfyscript.viewportl.fabric.client.ui
+
+import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.viewportl.network.ComposePayloadSender
+import com.wolfyscript.viewportl.network.CompositionViewProperties
+import com.wolfyscript.viewportl.network.CustomUIClose
+import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
+import com.wolfyscript.viewportl.runtime.DefaultViewProperties
+import com.wolfyscript.viewportl.runtime.FrameDriver
+import com.wolfyscript.viewportl.runtime.UIRuntime
+import com.wolfyscript.viewportl.runtime.View
+import com.wolfyscript.viewportl.ui.LayoutNode
+import com.wolfyscript.viewportl.ui.ViewProperties
+import com.wolfyscript.viewportl.ui.layout.Constraints
+import com.wolfyscript.viewportl.ui.layout.Dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
+import net.kyori.adventure.text.Component
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.CoroutineContext
+
+/**
+ * The client-side [View].
+ *
+ * It does not run a Compose composition: the node tree is built locally from
+ * payloads received from the server ([node registry][nodes]), then laid out on
+ * the client thread (driven by the runtime's [frame clock][UIRuntime.frameClock]).
+ *
+ * The payloads are applied on the network thread (in the order the server sent
+ * them); every mutation that affects the layout sets [requireLayout], which the
+ * frame loop consumes on the client thread. The screen reads the laid-out tree
+ * through [withTreeLock], which serializes tree access with the payload
+ * application and the layout pass.
+ */
+class ClientRemoteView(
+    override val runtime: UIRuntime,
+    override val viewer: UUID,
+    override val backend: ClientRemoteViewBackend,
+) : View, CoroutineScope {
+
+    override var root: LayoutNode = LayoutNode.create()
+
+    private val nodes = ConcurrentHashMap<Long, LayoutNode>()
+
+    private val treeLock = Any()
+
+    @Volatile
+    private var ready = false
+
+    private var _properties: ViewProperties = DefaultViewProperties
+    override val properties: ViewProperties
+        get() = _properties
+
+    private val job = Job(runtime.coroutineContext[Job])
+    override val coroutineContext: CoroutineContext = runtime.coroutineContext + job
+
+    private val frameDriver: FrameDriver = ClientFrameDriver()
+
+    @Volatile
+    private var requireLayout = true
+
+    init {
+        frameDriver.start(runtime)
+        startFrameListener()
+    }
+
+    // -----------------------------------------------------------------
+    // Payload application (network thread)
+    // -----------------------------------------------------------------
+
+    /**
+     * Replaces the whole composition with a new root node.
+     */
+    fun handleInit(node: LayoutNode) {
+        synchronized(treeLock) {
+            nodes.clear()
+            root.clearChildren()
+            nodes[node.id] = node
+            root = node
+        }
+        ready = true
+        requireLayout = true
+    }
+
+    /**
+     * Registers the content of a new (detached) node.
+     */
+    fun handleNewNode(node: LayoutNode) {
+        if (nodes.putIfAbsent(node.id, node) != null) {
+            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: new node payload for already-registered id {}", node.id)
+        }
+    }
+
+    /**
+     * Replaces the content of an already registered node in place,
+     * keeping its position in the tree.
+     */
+    fun handleUpdateNode(node: LayoutNode) {
+        val existing = nodes[node.id]
+        if (existing == null) {
+            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", node.id)
+            return
+        }
+        synchronized(treeLock) {
+            existing.modifiers = node.modifiers
+            existing.measurePolicy = node.measurePolicy
+        }
+        requireLayout = true
+    }
+
+    /**
+     * Inserts a known child into a known parent.
+     */
+    fun handleInsertNode(parentId: Long, index: Int, childId: Long) {
+        val parent = nodes[parentId]
+        val child = nodes[childId]
+        if (parent == null || child == null) {
+            ScafallProvider.get().logger.warn(
+                "[ClientView@$viewer] Desync: insert payload for unknown node (parent={}, child={})",
+                parentId, childId
+            )
+            return
+        }
+        synchronized(treeLock) {
+            parent.insertChildAt(index, child)
+        }
+        requireLayout = true
+    }
+
+    /**
+     * Removes a range of children from a known parent.
+     *
+     * Note: removed node ids are intentionally NOT evicted from the registry.
+     * A moved node arrives as a remove (from the old parent) followed by an insert
+     * (into the new parent) using the same id, so evicting here would make the
+     * follow-up insert look like a desync.
+     */
+    fun handleRemoveNodes(parentId: Long, index: Int, count: Int) {
+        val parent = nodes[parentId]
+        if (parent == null) {
+            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: remove payload for unknown node id {}", parentId)
+            return
+        }
+        synchronized(treeLock) {
+            parent.removeChildrenAt(index, count)
+        }
+        requireLayout = true
+    }
+
+    /**
+     * Moves a range of children within a known parent.
+     */
+    fun handleMoveNodes(parentId: Long, from: Int, to: Int, count: Int) {
+        val parent = nodes[parentId]
+        if (parent == null) {
+            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: move payload for unknown node id {}", parentId)
+            return
+        }
+        synchronized(treeLock) {
+            parent.moveChildren(from, to, count)
+        }
+        requireLayout = true
+    }
+
+    /**
+     * Clears the whole composition.
+     */
+    fun handleClear() {
+        synchronized(treeLock) {
+            nodes.clear()
+            root.clearChildren()
+            root = LayoutNode.create()
+        }
+        ready = false
+        requireLayout = true
+    }
+
+    /**
+     * Updates the synced view properties (dimensions and title).
+     */
+    fun handleProperties(payload: CompositionViewProperties) {
+        _properties = ViewProperties(
+            type = _properties.type,
+            dimensions = ViewProperties.Dimensions(Dp(payload.width), Dp(payload.height)),
+            title = ViewProperties.Title(NonWrappingComponentSerializer.INSTANCE.deserialize(payload.title)),
+        )
+        requireLayout = true
+    }
+
+    // -----------------------------------------------------------------
+    // Frame loop (client thread)
+    // -----------------------------------------------------------------
+
+    /**
+     * Consumes the frames of the runtime's [frame clock][UIRuntime.frameClock] and
+     * runs a layout pass whenever the tree or its properties changed.
+     *
+     * The frames are produced on the client thread (see [ClientFrameDriver]),
+     * so the layout pass runs on the client thread as well.
+     */
+    private fun startFrameListener() {
+        launch {
+            do {
+                runtime.frameClock.withFrameNanos { _ ->
+                    if (ready && requireLayout) {
+                        synchronized(treeLock) {
+                            requireLayout = false
+                            try {
+                                measureAndPlace()
+                            } catch (e: Exception) {
+                                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
+                            }
+                        }
+                    }
+                }
+            } while (job.isActive)
+        }
+    }
+
+    /**
+     * Measures the root node and places it. This recursively measures and then
+     * places all the child nodes.
+     */
+    private fun measureAndPlace() {
+        val rootConstraints = Constraints(Dp.Zero, properties.dimensions.width, Dp.Zero, properties.dimensions.height)
+        root.arranger.remeasure(rootConstraints)
+        root.arranger.placeNoOffset(Dp.Zero, Dp.Zero)
+    }
+
+    /**
+     * Runs [block] with exclusive access to the node tree.
+     *
+     * Used by the screen to read the laid-out tree, serialized against the
+     * payload application (network thread) and the layout pass (client thread).
+     */
+    fun <T> withTreeLock(block: () -> T): T {
+        return synchronized(treeLock, block)
+    }
+
+    override fun open() {
+        // The view is driven by payloads; there is no local composition to start.
+    }
+
+    override fun close() {
+        handleClear()
+        job.cancel()
+    }
+
+}

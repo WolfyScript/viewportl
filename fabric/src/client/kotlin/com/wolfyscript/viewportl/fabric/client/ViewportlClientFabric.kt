@@ -1,13 +1,15 @@
 package com.wolfyscript.viewportl.fabric.client
 
 import com.wolfyscript.viewportl.ViewportlClient
-import com.wolfyscript.viewportl.gui.factories.GuiFactory
+import com.wolfyscript.viewportl.fabric.client.ui.ClientUIManager
+import com.wolfyscript.viewportl.fabric.client.ui.FabricClientUIFactory
+import com.wolfyscript.viewportl.gui.factories.ClientUIFactory
 import net.minecraft.client.Minecraft
 
 class ViewportlClientFabric(val mcClient: Minecraft) : ViewportlClient {
 
-    override val guiFactory: GuiFactory
-        get() = TODO()
+    override val uiFactory: ClientUIFactory = FabricClientUIFactory(this)
+    internal val runtimeManager: ClientUIManager = ClientUIManager()
 
     override fun onLoad() {
 

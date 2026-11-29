@@ -2,25 +2,30 @@ package com.wolfyscript.viewportl.fabric.client
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.fabric.ViewportlFabric
+import com.wolfyscript.viewportl.fabric.client.ui.ClientSyncReceivers
+import com.wolfyscript.viewportl.network.CustomUIPayloads
 import com.wolfyscript.viewportl.viewportl
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 
 class ViewportlClientFabricMod : ClientModInitializer {
 
     override fun onInitializeClient() {
+        CustomUIPayloads.registerClientBound()
+        ClientSyncReceivers.register()
 
-        ServerLifecycleEvents.SERVER_STARTING.register { server ->}
-
-        ClientLifecycleEvents.CLIENT_STARTED.register { client ->
+        ClientLifecycleEvents.CLIENT_STARTED.register { mcClient ->
             ScafallProvider.whenReady { scafall ->
                 scafall.onClientAvailable {
-                    (scafall.viewportl as ViewportlFabric).initClient(ViewportlClientFabric(client))
+                    (scafall.viewportl as ViewportlFabric).initClient(ViewportlClientFabric(mcClient))
                 }
             }
         }
 
+    }
+
+    private fun client(): ViewportlClientFabric? {
+        return (ScafallProvider.get().viewportl as? ViewportlFabric)?.client as? ViewportlClientFabric
     }
 
 }
