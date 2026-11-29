@@ -18,6 +18,7 @@
 
 package com.wolfyscript.viewportl.runtime
 
+import androidx.compose.runtime.Composable
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.Viewportl
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap
@@ -28,7 +29,7 @@ import kotlinx.coroutines.launch
 import java.util.*
 import kotlin.coroutines.CoroutineContext
 
-internal class ViewportlUIRuntimeManagerImpl(private val viewportl: Viewportl) : ViewportlUIRuntimeManager, CoroutineScope {
+internal class ServerUIRuntimeManagerImpl(private val viewportl: Viewportl) : ServerUIRuntimeManager, CoroutineScope {
 
     /*
      * TODO: Rework runtime system.
@@ -41,27 +42,28 @@ internal class ViewportlUIRuntimeManagerImpl(private val viewportl: Viewportl) :
 
     override val coroutineContext: CoroutineContext = Dispatchers.Default
 
-    private val runtimes: Long2ObjectMap<UIRuntime> = Long2ObjectOpenHashMap()
+    private val runtimes: Long2ObjectMap<CompositionRuntime> = Long2ObjectOpenHashMap()
     private val playerRuntimes: MutableMap<UUID, PlayerViewRuntimeImpl> = mutableMapOf()
-    private val sharedUIRuntimes: MutableMap<Key, UIRuntime> = mutableMapOf()
+    private val sharedUIRuntimes: MutableMap<Key, CompositionRuntime> = mutableMapOf()
 
     override fun createViewRuntime(
         id: Key,
         viewers: Set<UUID>,
-        then: suspend (UIRuntime) -> Unit,
+        then: suspend (CompositionRuntime) -> Unit,
     ) {
         viewportl.onServerAvailable { server ->
             launch {
-                val view: UIRuntime = if (viewers.size > 1) {
+                val view: CompositionRuntime = if (viewers.size > 1) {
                     val owner = viewers.first()
-                    val sharedView = sharedUIRuntimes[id] ?: server.guiFactory.createUIRuntime(
+                    val sharedView = sharedUIRuntimes[id] ?: server.uiFactory.createRuntime(
                         viewportl,
                         coroutineContext,
                         owner
                     )
 
                     for (viewer in viewers) {
-                        val playerRuntimes = playerRuntimes.getOrPut(viewer) { PlayerViewRuntimeImpl(viewer, viewportl) }
+                        val playerRuntimes =
+                            playerRuntimes.getOrPut(viewer) { PlayerViewRuntimeImpl(viewer, viewportl) }
                         playerRuntimes.activeRuntime = sharedView
                         sharedView.addViewer(viewer)
                     }
@@ -69,7 +71,8 @@ internal class ViewportlUIRuntimeManagerImpl(private val viewportl: Viewportl) :
                     sharedView
                 } else {
                     val viewer = viewers.first()
-                    playerRuntimes.getOrPut(viewer) { PlayerViewRuntimeImpl(viewer, viewportl) }.getOwn(coroutineContext)
+                    playerRuntimes.getOrPut(viewer) { PlayerViewRuntimeImpl(viewer, viewportl) }
+                        .getOwn(coroutineContext)
                 }
 
                 synchronized(runtimes) {
@@ -85,8 +88,14 @@ internal class ViewportlUIRuntimeManagerImpl(private val viewportl: Viewportl) :
         return playerRuntimes.getOrPut(player) { PlayerViewRuntimeImpl(player, viewportl) }
     }
 
-    override fun getViewRuntime(player: UUID): UIRuntime {
+    override fun getViewRuntime(player: UUID): CompositionRuntime {
         return getPlayerRuntime(player).getOwn(coroutineContext)
+    }
+
+    override fun getRuntimeById(id: Long): UIRuntime? {
+        synchronized(runtimes) {
+            return runtimes[id]
+        }
     }
 
 }

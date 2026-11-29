@@ -24,11 +24,11 @@ import java.util.*
 /**
  * Handles the general GUI API and acts as an entry point to the whole creation of [UIRuntime]s.
  */
-interface ViewportlUIRuntimeManager {
+interface ServerUIRuntimeManager {
 
     companion object {
 
-        fun create(viewportl: Viewportl): ViewportlUIRuntimeManager = ViewportlUIRuntimeManagerImpl(viewportl)
+        fun create(viewportl: Viewportl): ServerUIRuntimeManager = ServerUIRuntimeManagerImpl(viewportl)
 
     }
 
@@ -37,11 +37,16 @@ interface ViewportlUIRuntimeManager {
      *
      * @param viewers The viewers of this view.
      */
-    fun createViewRuntime(id: Key, viewers: Set<UUID>, then: suspend (UIRuntime) -> Unit)
+    fun createViewRuntime(id: Key, viewers: Set<UUID>, then: suspend (CompositionRuntime) -> Unit)
 
     fun getPlayerRuntime(player: UUID): PlayerViewRuntime
 
-    fun getViewRuntime(player: UUID): UIRuntime
+    fun getViewRuntime(player: UUID): CompositionRuntime
+
+    /**
+     * Gets the [UIRuntime] with the given [id], or null if no such runtime exists.
+     */
+    fun getRuntimeById(id: Long): UIRuntime?
 
 }
 
