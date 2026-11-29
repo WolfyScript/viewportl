@@ -1,14 +1,13 @@
 package com.wolfyscript.viewportl.fabric.server.ui.inventory
 
 import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.scafall.wrappers.unwrap
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.fabric.server.ui.CustomUIContainer
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.modifier.InventoryDrawScope
 import net.minecraft.world.item.ItemStack
 
-class CacheInventoryDrawScope(
+class SSRInventoryCacheDrawScope(
     override val nodeOffset: Offset,
     override val width: Int,
     override val height: Int,

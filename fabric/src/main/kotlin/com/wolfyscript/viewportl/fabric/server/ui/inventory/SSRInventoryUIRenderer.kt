@@ -11,12 +11,12 @@ import com.wolfyscript.viewportl.ui.modifier.InventoryDrawScope
 import net.kyori.adventure.text.Component
 import net.minecraft.world.item.ItemStack
 
-class FabricInvUIRenderer : InvUIRenderer<FabricInvUIRenderContext>(FabricInvUIRenderContext::class.java) {
+class SSRInventoryUIRenderer : InvUIRenderer<SSRInventoryUIRenderContext>(SSRInventoryUIRenderContext::class.java) {
 
     internal var container: CustomUIContainer? = null
 
-    override fun createContext(): FabricInvUIRenderContext {
-        return FabricInvUIRenderContext(this)
+    override fun createContext(): SSRInventoryUIRenderContext {
+        return SSRInventoryUIRenderContext(this)
     }
 
     override fun clearSlots(slots: Collection<Int>) {
@@ -32,7 +32,7 @@ class FabricInvUIRenderer : InvUIRenderer<FabricInvUIRenderContext>(FabricInvUIR
         width: Int,
         height: Int,
     ): InventoryDrawScope {
-        return CacheInventoryDrawScope(offset, width, height, container)
+        return SSRInventoryCacheDrawScope(offset, width, height, container)
     }
 
     override fun onViewInit(
