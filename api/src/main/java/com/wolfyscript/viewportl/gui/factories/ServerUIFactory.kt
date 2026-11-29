@@ -18,22 +18,25 @@
 package com.wolfyscript.viewportl.gui.factories
 
 import com.wolfyscript.viewportl.Viewportl
+import com.wolfyscript.viewportl.runtime.CompositionRuntime
 import com.wolfyscript.viewportl.runtime.UIRuntime
-import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
-import com.wolfyscript.viewportl.gui.rendering.Renderer
 import java.util.*
 import kotlin.coroutines.CoroutineContext
 
-interface GuiFactory {
+interface ServerUIFactory {
 
-    fun createUIRuntime(
+    /**
+     * Creates a new [UIRuntime] for the given [owner].
+     *
+     * Platform specific behaviour (frame driving, interaction handling, rendering, view creation)
+     * is assembled by the platform into the returned [UIRuntime]
+     * (usually a [CompositionRuntime][com.wolfyscript.viewportl.runtime.CompositionRuntime]),
+     * so platforms only need to provide this single method.
+     */
+    fun createRuntime(
         viewportl: Viewportl,
         parentCoroutineContext: CoroutineContext,
-        viewer: UUID
-    ): UIRuntime
-
-    fun createInventoryRenderer(): Renderer<*>
-
-    fun createInventoryInteractionHandler(): InteractionHandler<*>
+        owner: UUID,
+    ): CompositionRuntime
 
 }
