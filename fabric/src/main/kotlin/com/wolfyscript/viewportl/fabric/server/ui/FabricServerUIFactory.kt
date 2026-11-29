@@ -1,37 +1,34 @@
 package com.wolfyscript.viewportl.fabric.server.ui
 
 import com.wolfyscript.viewportl.Viewportl
-import com.wolfyscript.viewportl.common.gui.factories.GuiFactoryCommon
-import com.wolfyscript.viewportl.fabric.server.ui.inventory.FabricInvUIInteractionHandler
-import com.wolfyscript.viewportl.fabric.server.ui.inventory.FabricInvUIRenderer
-import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
-import com.wolfyscript.viewportl.gui.rendering.Renderer
-import com.wolfyscript.viewportl.runtime.UIRuntime
+import com.wolfyscript.viewportl.common.gui.factories.ServerUIFactoryCommon
+import com.wolfyscript.viewportl.network.LinkIndex
+import com.wolfyscript.viewportl.runtime.ComposedView
+import com.wolfyscript.viewportl.runtime.CompositionRuntime
+import com.wolfyscript.viewportl.runtime.PulseFrameDriver
+import com.wolfyscript.viewportl.runtime.ServerComposeViewBackend
+import com.wolfyscript.viewportl.ui.RemoteNodeApplier
 import java.util.*
 import kotlin.coroutines.CoroutineContext
 
-class FabricServerUIFactory : GuiFactoryCommon() {
+class FabricServerUIFactory : ServerUIFactoryCommon() {
 
-    override fun createUIRuntime(
+    override fun createRuntime(
         viewportl: Viewportl,
         parentCoroutineContext: CoroutineContext,
-        viewer: UUID,
-    ): UIRuntime {
-        return UIRuntime.create(
-            viewportl,
-            parentCoroutineContext,
-            viewer,
-            renderer = createInventoryRenderer(),
-            interactionHandler = createInventoryInteractionHandler()
+        owner: UUID,
+    ): CompositionRuntime {
+        return CompositionRuntime(
+            viewportl = viewportl,
+            parentCoroutineContext = parentCoroutineContext,
+            owner = owner,
+            frameDriver = PulseFrameDriver(),
+            viewFactory = { runtime, viewer, content ->
+                ComposedView(runtime, viewer, ServerComposeViewBackend(content) { root, runtime, viewer ->
+                    RemoteNodeApplier(root, runtime.id, viewer, LinkIndex())
+                })
+            }
         )
-    }
-
-    override fun createInventoryRenderer(): Renderer<*> {
-        return FabricInvUIRenderer()
-    }
-
-    override fun createInventoryInteractionHandler(): InteractionHandler<*> {
-        return FabricInvUIInteractionHandler()
     }
 
 }

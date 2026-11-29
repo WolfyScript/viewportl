@@ -1,7 +1,8 @@
 package com.wolfyscript.viewportl.fabric.server.ui
 
-import com.wolfyscript.viewportl.fabric.server.ui.inventory.FabricInvUIInteractionHandler
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
+import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
+import com.wolfyscript.viewportl.runtime.ServerInventoryViewBackend
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.ChestMenu
@@ -38,8 +39,10 @@ class CustomUIContainerMenu(
         }
         val clickedSlot = slots[slotIndex]
 
-        val interactionHandler = (container.runtime.interactionHandler as? FabricInvUIInteractionHandler)
-        interactionHandler?.clicked(container.view.viewer, slotIndex)
+        val backend = container.runtime.views[player.uuid]?.backend
+        if (backend is ServerInventoryViewBackend) {
+            backend.interactionHandler.clicked(container.view.viewer, slotIndex)
+        }
     }
 
     /**
@@ -157,9 +160,14 @@ class CustomUISlot(val slot: Slot) : Slot(slot.container, slot.index, slot.x, sl
     val customContainer: CustomUIContainer
         get() = slot.container as CustomUIContainer
 
-    private val interactionHandler: FabricInvUIInteractionHandler?
-        get() = (customContainer.runtime.interactionHandler as? FabricInvUIInteractionHandler)
-
+    private val interactionHandler: InteractionHandler<*>?
+        get() {
+            val backend = customContainer.view.backend
+            if (backend is ServerInventoryViewBackend) {
+                return backend.interactionHandler
+            }
+            return null
+        }
     override fun mayPlace(itemStack: ItemStack): Boolean {
         interactionHandler?.findSlotInputAt(customContainer.view.viewer, slot.containerSlot)?.let { input ->
             return input.canPlace(itemStack.snapshot())
