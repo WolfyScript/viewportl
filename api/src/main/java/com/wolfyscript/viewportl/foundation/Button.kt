@@ -19,13 +19,14 @@ package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.Composable
 import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.viewportl.ui.layout.Alignment
+import com.wolfyscript.viewportl.ui.layout.Arrangement
 import com.wolfyscript.viewportl.ui.modifier.Modifier
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.clickable
 import com.wolfyscript.viewportl.ui.modifier.defaultMinSize
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.dp
-import com.wolfyscript.viewportl.ui.modifier.Modifier
 import com.wolfyscript.viewportl.ui.modifier.texture
 
 /**
@@ -45,7 +46,9 @@ import com.wolfyscript.viewportl.ui.modifier.texture
 @Composable
 fun Button(modifier: ModifierStackBuilder = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
             .texture(Key.minecraft("widget/button"), Key.minecraft("widget/button_highlighted"))
             .defaultMinSize(
                 ButtonDefaults.MinWidth,
@@ -58,7 +61,7 @@ fun Button(modifier: ModifierStackBuilder = Modifier, onClick: () -> Unit, conte
 
 object ButtonDefaults {
 
-    val MinWidth: Dp = 18.dp
-    val MinHeight: Dp = 18.dp
+    val MinWidth: Dp = 24.dp
+    val MinHeight: Dp = 24.dp
 
 }
