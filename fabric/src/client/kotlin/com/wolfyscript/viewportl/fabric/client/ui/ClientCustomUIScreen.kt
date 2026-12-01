@@ -8,13 +8,18 @@ import com.wolfyscript.viewportl.ui.findTopmostClickable
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.modifier.ClickableModifierNode
+import com.wolfyscript.viewportl.ui.modifier.ItemDisplayModifierNode
 import com.wolfyscript.viewportl.ui.modifier.TextureModifierNode
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
+import net.minecraft.sounds.SoundEvents
+import java.awt.Color
 import kotlin.math.roundToInt
 
 /**
@@ -31,6 +36,10 @@ import kotlin.math.roundToInt
 class ClientCustomUIScreen(
     private val view: ClientRemoteView,
 ) : Screen(Component.empty()) {
+
+    companion object {
+        const val DEBUG: Boolean = true
+    }
 
     val runtimeId: Long = view.runtime.id
 
@@ -80,6 +89,7 @@ class ClientCustomUIScreen(
             hit.node.id to clickableIndex
         } ?: return false
 
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f))
         ClientPlayNetworking.send(InvokeInteraction(runtimeId, hit.first, hit.second, x.value.toInt(), y.value.toInt()))
         return true
     }
@@ -113,6 +123,7 @@ class ClientCustomUIScreen(
             node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
         }
 
+
         val textureNode = node.modifierStack.modifiers.filterIsInstance<TextureModifierNode>().lastOrNull()
         if (textureNode != null) {
             val texCoords = node.modifierStack.getClosestCoordinateSystemFor(textureNode) ?: node.arranger.innerCoordinateSystem
@@ -134,7 +145,25 @@ class ClientCustomUIScreen(
                 ) && mouseX in texX until texX + w && mouseY in texY until texY + h
             val location = (if (hovered) textureNode.focused else textureNode.enabled).toMc()
             extractor.blitSprite(RenderPipelines.GUI_TEXTURED, location, texX, texY, w, h, 0xFFFFFFFF.toInt())
-        } else {
+        }
+
+        val itemDisplayNode = node.modifierStack.modifiers.filterIsInstance<ItemDisplayModifierNode>().lastOrNull()
+        if (itemDisplayNode != null) {
+            val itemCoords = node.modifierStack.getClosestCoordinateSystemFor(itemDisplayNode) ?: node.arranger.innerCoordinateSystem
+            val itemOrigin = parentOffset + if (parentNode == null) {
+                Offset.Zero
+            } else {
+                itemCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+            }
+            
+            extractor.item(
+                itemDisplayNode.stack,
+                screenOriginX + itemOrigin.x.roundToPixels(),
+                screenOriginY + itemOrigin.y.roundToPixels(),
+            )
+        }
+
+        if (DEBUG) {
             val x: Int = screenOriginX + nodeOffset.x.roundToPixels()
             val y: Int = screenOriginY + nodeOffset.y.roundToPixels()
 
@@ -144,7 +173,7 @@ class ClientCustomUIScreen(
                 y,
                 node.arranger.width.roundToPixels(),
                 node.arranger.height.roundToPixels(),
-                0x55000000.toInt()
+                Color.HSBtoRGB((node.id * 100000 % 1_000_000L) / 1_000_000.0f, 0.8f, 0.8f)
             )
         }
 
