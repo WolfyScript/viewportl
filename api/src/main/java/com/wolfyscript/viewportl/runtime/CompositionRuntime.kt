@@ -7,9 +7,6 @@ import com.wolfyscript.viewportl.gui.model.DataStoreMap
 import com.wolfyscript.viewportl.gui.model.SimpleDataStoreMap
 import com.wolfyscript.viewportl.network.CloseCustomUI
 import com.wolfyscript.viewportl.network.ComposePayloadSender
-import com.wolfyscript.viewportl.network.LinkIndex
-import com.wolfyscript.viewportl.network.OpenCustomUI
-import com.wolfyscript.viewportl.ui.ModelNodeApplier
 import kotlinx.coroutines.Job
 import java.util.*
 import kotlin.coroutines.CoroutineContext
@@ -33,20 +30,12 @@ open class CompositionRuntime(
         ComposedView(
             runtime,
             viewer,
-            ServerComposeViewBackend(content) { root, _, _ ->
-                ModelNodeApplier(root)
-            }
+            ServerComposeViewBackend(content)
         )
     },
 ) : UIRuntime {
 
     val job = Job(parentCoroutineContext[Job])
-
-    /**
-     * The registry of this runtime's [links][com.wolfyscript.viewportl.network.LinkId]
-     * (value links and interaction links). Cleared when the runtime is closed.
-     */
-    override val linkIndex = LinkIndex()
 
     override val frameClock = BroadcastFrameClock {}
     override val coroutineContext: CoroutineContext = parentCoroutineContext + frameClock + job
@@ -112,7 +101,6 @@ open class CompositionRuntime(
         }
         views.clear()
         content = null
-        linkIndex.clear()
         for (viewer in viewers) {
             ComposePayloadSender.send(viewer, CloseCustomUI(id))
         }

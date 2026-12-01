@@ -30,7 +30,7 @@ class SpigotInvUIRenderer : SpigotLikeInvUIRenderer() {
         val guiHolder: GuiHolder = GuiHolder.of(runtime, view)
         val holder = BukkitInventoryGuiHolder(guiHolder)
         val title: String? = view.properties.title.component?.let { LegacyComponentSerializer.legacySection().serialize(it) }
-        inventory = when (view.properties.type.type) {
+        inventory = when (view.properties.inventoryType.type) {
             InventoryViewType.CHEST -> createInventory(view.properties.dimensions.inventorySize, holder, title)
             InventoryViewType.DISPENSER -> createInventory(InventoryType.DISPENSER, holder, title)
             InventoryViewType.DROPPER -> createInventory(InventoryType.DROPPER, holder, title)

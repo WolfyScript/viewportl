@@ -2,13 +2,7 @@ package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.AbstractApplier
 
-class ModelNodeApplier(root: Node, private val onChanges: () -> Unit = {}) : AbstractApplier<Node>(root) {
-
-    override fun onBeginChanges() {
-        super.onBeginChanges()
-
-        onChanges()
-    }
+class ModelNodeApplier(root: Node) : AbstractApplier<Node>(root) {
 
     override fun insertTopDown(index: Int, instance: Node) {
         // We are using the Bottom up method to create the tree
@@ -26,7 +20,8 @@ class ModelNodeApplier(root: Node, private val onChanges: () -> Unit = {}) : Abs
         current.moveChildren(from, to, count)
     }
 
-    override fun onClear() {
+    // Public (wider than the protected base) so the composite applier can delegate clears.
+    public override fun onClear() {
         current.clearChildren()
     }
 }

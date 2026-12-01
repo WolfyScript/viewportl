@@ -7,7 +7,6 @@ import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.runtime.InventoryViewType
 import com.wolfyscript.viewportl.spigotlike.gui.inventoryui.BukkitInventoryGuiHolder
 import com.wolfyscript.viewportl.spigotlike.gui.inventoryui.rendering.SpigotLikeInvUIRenderer
-import com.wolfyscript.viewportl.viewportl
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.event.inventory.InventoryType
@@ -32,7 +31,7 @@ class PaperInvUIRenderer() : SpigotLikeInvUIRenderer() {
         val holder = BukkitInventoryGuiHolder(guiHolder)
 
         // Paper has direct Adventure support, so use it for better titles!
-        inventory = when (view.properties.type.type) {
+        inventory = when (view.properties.inventoryType.type) {
             InventoryViewType.CHEST -> createInventory(view.properties.dimensions.inventorySize, holder, view.properties.title.component)
             InventoryViewType.DISPENSER -> createInventory(InventoryType.DISPENSER, holder, view.properties.title.component)
             InventoryViewType.DROPPER -> createInventory(InventoryType.DROPPER, holder, view.properties.title.component)

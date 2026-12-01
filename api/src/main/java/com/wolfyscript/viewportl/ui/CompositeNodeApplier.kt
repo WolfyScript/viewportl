@@ -1,87 +1,63 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.AbstractApplier
+import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.viewportl.runtime.CompositionSync
 
 /**
- * An [AbstractApplier] that dispatches every node operation to a fixed number of appliers,
- * keeping them in lockstep.
+ * An [androidx.compose.runtime.Applier] that dispatches every node operation to a local model and optional network sync.
  *
  * Used to build the local model tree ([ModelNodeApplier]) while optionally syncing the
- * same operations to a remote viewer ([RemoteNodeApplier]) in a single pass.
+ * same operations to a remote viewer ([CompositionSync]) in a single pass.
  *
- * The [remote] applier can be attached later (e.g. once it is known that the composition
- * is to be synced, which is only determined by the view's properties during the first
- * composition); until then only the [model] applier is used. A previously attached remote
- * applier can be [removed][detachRemote], e.g. when a synced view stops being synced.
- *
- * Both appliers operate on the same [root][root] node and receive the same operation
- * sequence, so their internal `current` tracking stays in lockstep.
- *
- * @param onEndChanges invoked after every completed apply batch (after all node
- *        operations of the batch have been forwarded), before the remember observer
- *        dispatch. A safe point to react to tree changes (e.g. activate the sync).
+ * That way they both operate on the same [root][root] node and receive the same operation
+ * sequence, so their state is synchronized.
  */
 class CompositeNodeApplier(
     root: Node,
-    private val model: ModelNodeApplier,
-    private var remote: RemoteNodeApplier? = null,
-    private val onEndChanges: () -> Unit = {},
+    val model: ModelNodeApplier,
+    val sync: CompositionSync? = null
 ) : AbstractApplier<Node>(root) {
 
-    /**
-     * Attaches a [RemoteNodeApplier] that receives all further operations in lockstep
-     * with the [model] applier.
-     *
-     * @throws IllegalStateException when a remote applier is already attached
-     */
-    fun attachRemote(applier: RemoteNodeApplier) {
-        if (remote != null) {
-            throw IllegalStateException("A remote applier is already attached")
-        }
-        remote = applier
-    }
+    private val treeLock = Any()
 
     /**
-     * Removes the attached [RemoteNodeApplier], stopping the sync of further operations.
+     * Runs [block] with exclusive access to the [model] tree, serialized against
+     * the recomposer's apply batches.
      */
-    fun detachRemote() {
-        remote = null
+    fun <T> withTreeLock(block: () -> T): T {
+        return synchronized(treeLock, block)
     }
 
     override fun onBeginChanges() {
-        model.onBeginChanges()
-        remote?.onBeginChanges()
     }
 
     override fun onEndChanges() {
         model.onEndChanges()
-        remote?.onEndChanges()
-        onEndChanges()
+        ScafallProvider.get().logger.info("Completed Composition!")
     }
 
     override fun insertTopDown(index: Int, instance: Node) {
-        model.insertTopDown(index, instance)
-        remote?.insertTopDown(index, instance)
+        // No-op, the applier adds subtrees bottom up
     }
 
     override fun insertBottomUp(index: Int, instance: Node) {
         model.insertBottomUp(index, instance)
-        remote?.insertBottomUp(index, instance)
+        sync?.insertBottomUp(current as LayoutNode, index, instance)
     }
 
     override fun remove(index: Int, count: Int) {
         model.remove(index, count)
-        remote?.remove(index, count)
+        sync?.remove(current as LayoutNode, index, count)
     }
 
     override fun move(from: Int, to: Int, count: Int) {
         model.move(from, to, count)
-        remote?.move(from, to, count)
+        sync?.move(current as LayoutNode, from, to, count)
     }
 
     override fun onClear() {
-        model.clear()
-        remote?.clear()
+        model.onClear()
     }
 
 }

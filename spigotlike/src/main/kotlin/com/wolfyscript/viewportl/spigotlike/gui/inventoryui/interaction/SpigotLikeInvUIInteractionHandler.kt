@@ -68,10 +68,10 @@ class SpigotLikeInvUIInteractionHandler(val bukkitPlugin: Plugin) :
 
             if (event.action == InventoryAction.PICKUP_FROM_BUNDLE) {
                 originalSlotStack?.wrap()?.unwrap()?.let { stack ->
-                    val bundleContents = stack.get(DataComponents.BUNDLE_CONTENTS)
-                    if (bundleContents != null) {
-                        onScrollSelectSubmit(event.slot, root, bundleContents.selectedItem)
-                    }
+                    stack.get(DataComponents.BUNDLE_CONTENTS)
+                        ?.selectedItemIndex
+                        ?.takeIf { it >= 0 }
+                        ?.let { onScrollSelectSubmit(event.slot, root, it) }
                 }
             }
 

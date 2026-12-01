@@ -1,7 +1,10 @@
 package com.wolfyscript.viewportl.network
 
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
+import com.wolfyscript.viewportl.runtime.ComposedView
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -16,17 +19,31 @@ object CustomUIPayloads {
 
     private var registered = false
 
-    fun ensureRegistered() {
-        if (registered) {
-            return
-        }
-        registered = true
-    }
+    fun registerServerBound(viewportl: Viewportl) {
+        // Runs on the logical server before any player can connect
 
-    fun registerServerBound() {
         PayloadTypeRegistry.serverboundPlay().apply {
             register(CustomUIClose.TYPE, CustomUIClose.STREAM_CODEC)
             register(InvokeInteraction.TYPE, InvokeInteraction.STREAM_CODEC)
+        }
+
+        // The client hit-tests its synced composition locally and reports the clicked
+        // node and clickable index; the server resolves them against its model tree
+        // and invokes the associated callback
+        ServerPlayNetworking.registerGlobalReceiver(InvokeInteraction.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            if (payload.runtimeId != runtime.id) {
+                return@registerGlobalReceiver
+            }
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+            view.handleInteraction(payload.nodeId, payload.clickableIndex, payload.x, payload.y)
+        }
+
+        // v1: the client closes its own screen; the server keeps the runtime's state
+        ServerPlayNetworking.registerGlobalReceiver(CustomUIClose.TYPE) { payload, context ->
         }
     }
 

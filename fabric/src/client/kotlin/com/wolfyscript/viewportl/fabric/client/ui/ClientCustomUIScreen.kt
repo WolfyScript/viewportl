@@ -7,6 +7,7 @@ import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.findTopmostClickable
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
+import com.wolfyscript.viewportl.ui.modifier.ClickableModifierNode
 import com.wolfyscript.viewportl.ui.modifier.TextureModifierNode
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -21,8 +22,8 @@ import kotlin.math.roundToInt
  *
  * It draws the laid-out node tree of the [view] (one textured quad per node that
  * carries a [TextureModifierNode], with the focused texture while hovered) and
- * hit-tests mouse clicks with [findTopmostClickable], reporting the clicked
- * interaction link to the server via [InvokeInteraction].
+ * hit-tests mouse clicks with [findTopmostClickable], reporting the clicked node
+ * and clickable index to the server via [InvokeInteraction].
  *
  * The tree is read through [ClientRemoteView.withTreeLock], serialized against the
  * payload application and the layout pass.
@@ -69,12 +70,17 @@ class ClientCustomUIScreen(
         val x = Dp((event.x() - x0).toFloat())
         val y = Dp((event.y() - y0).toFloat())
 
-        val clicked = view.withTreeLock {
-            findTopmostClickable(view.root, x, y)
-        }
-        val linkId = clicked?.linkId ?: return false
+        // The clickable index is derived from the hit node's own modifier stack:
+        // the position of the clicked modifier among the node's clickables, in
+        // stack order. The server resolves the same address in its model tree.
+        val hit = view.withTreeLock {
+            val hit = findTopmostClickable(view.root, x, y) ?: return@withTreeLock null
+            val clickables = hit.node.modifierStack.modifiers.filterIsInstance<ClickableModifierNode>()
+            val clickableIndex = clickables.indexOf(hit.modifier)
+            hit.node.id to clickableIndex
+        } ?: return false
 
-        ClientPlayNetworking.send(InvokeInteraction(runtimeId, linkId, x.value.toInt(), y.value.toInt()))
+        ClientPlayNetworking.send(InvokeInteraction(runtimeId, hit.first, hit.second, x.value.toInt(), y.value.toInt()))
         return true
     }
 

@@ -1,9 +1,7 @@
 package com.wolfyscript.viewportl.fabric.client.ui
 
 import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CompositionViewProperties
-import com.wolfyscript.viewportl.network.CustomUIClose
 import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.runtime.DefaultViewProperties
 import com.wolfyscript.viewportl.runtime.FrameDriver
@@ -17,7 +15,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
-import net.kyori.adventure.text.Component
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
@@ -183,7 +180,7 @@ class ClientRemoteView(
      */
     fun handleProperties(payload: CompositionViewProperties) {
         _properties = ViewProperties(
-            type = _properties.type,
+            inventoryType = _properties.inventoryType,
             dimensions = ViewProperties.Dimensions(Dp(payload.width), Dp(payload.height)),
             title = ViewProperties.Title(NonWrappingComponentSerializer.INSTANCE.deserialize(payload.title)),
         )

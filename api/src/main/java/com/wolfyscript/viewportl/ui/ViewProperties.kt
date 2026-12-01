@@ -37,7 +37,7 @@ fun viewProperties(key: Key, config: ViewPropertyScope.() -> Unit) {
 }
 
 class ViewProperties(
-    val type: Type = Type(InventoryViewType.CHEST),
+    val inventoryType: Type = Type(InventoryViewType.CHEST),
     val dimensions: Dimensions,
     val title: Title,
 ) {

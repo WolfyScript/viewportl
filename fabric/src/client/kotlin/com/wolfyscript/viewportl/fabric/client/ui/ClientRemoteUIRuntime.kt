@@ -6,7 +6,6 @@ import com.wolfyscript.viewportl.gui.model.DataStoreMap
 import com.wolfyscript.viewportl.gui.model.SimpleDataStoreMap
 import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CustomUIClose
-import com.wolfyscript.viewportl.network.LinkIndex
 import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.runtime.CompositionRuntime
 import com.wolfyscript.viewportl.runtime.UIRuntime
@@ -31,7 +30,6 @@ class ClientRemoteUIRuntime(
 ) : UIRuntime {
 
     override val sharedStore: DataStoreMap = SimpleDataStoreMap()
-    override val linkIndex = LinkIndex()
 
     val job = Job(parentCoroutineContext[Job])
     override val frameClock = BroadcastFrameClock {}
@@ -59,7 +57,6 @@ class ClientRemoteUIRuntime(
 
     override fun close() {
         views[owner]?.close()
-        linkIndex.clear()
         ComposePayloadSender.send(owner, CustomUIClose(id))
     }
 

@@ -13,11 +13,11 @@ import com.wolfyscript.viewportl.gui.model.LocalStoreOwner
 import com.wolfyscript.viewportl.gui.model.LocalView
 import com.wolfyscript.viewportl.gui.rendering.Renderer
 import com.wolfyscript.viewportl.network.ComposePayloadSender
-import com.wolfyscript.viewportl.network.CompositionInit
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.ui.layout.Constraints
+import com.wolfyscript.viewportl.ui.modifier.ClickableModifier
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
@@ -34,7 +34,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 
 val DefaultViewProperties = ViewProperties(
-    type = ViewProperties.Type(InventoryViewType.CHEST),
+    inventoryType = ViewProperties.Type(InventoryViewType.CHEST),
     dimensions = ViewProperties.Dimensions(9.slots, 6.slots),
     title = ViewProperties.Title(null),
 )
@@ -70,7 +70,7 @@ class ComposedView(
         measurePolicy = MeasurePolicies.root.resolveOrThrow().createTypedMeasurePolicy(RootMeasurePolicy)
     }
     private val recomposer = Recomposer(coroutineContext)
-    val compositeApplier = backend.nodeApplierSupplier(root, runtime, viewer)
+    val compositeApplier = backend.nodeApplierSupplier(root, this)
     private val composition = Composition(
         applier = compositeApplier,
         parent = recomposer
@@ -127,38 +127,57 @@ class ComposedView(
     }
 
     /**
-     * Updates the remote sync state based on the view's current [properties].
+     * Resolves an
+     * [InvokeInteraction][com.wolfyscript.viewportl.network.InvokeInteraction]
+     * payload against the current model tree and invokes the clicked clickable's
+     * callback.
      *
-     * Activation is deferred to a quiescent point between apply batches (see
-     * [tryActivateSync]), because the view's properties are set during composition.
+     * Resolution always walks the live model tree (serialized against the
+     * recomposer's apply batches via [compositeApplier]), so a node that has been
+     * removed, moved or updated can no longer trigger its former callback. No
+     * registry of interaction links is kept.
+     *
+     * The callback is invoked outside the tree lock, so a callback that re-enters
+     * the composition (e.g. by writing observed state) cannot deadlock against an
+     * in-flight apply batch.
+     *
+     * @param nodeId the id of the clicked node
+     * @param clickableIndex the index of the clicked
+     *        [clickable][com.wolfyscript.viewportl.ui.modifier.ClickableModifier] within the
+     *        node's modifier stack (counting only clickable modifiers, in stack order)
+     * @param x the x coordinate of the interaction (layout units), ignored for now
+     * @param y the y coordinate of the interaction (layout units), ignored for now
      */
-    private fun updateSync() {
-        val wantsSync = backend is ServerComposeViewBackend
-        if (wantsSync && sync == null) {
-            pendingSync = true
-        } else if (!wantsSync) {
-            sync?.deactivate()
-            sync = null
+    fun handleInteraction(nodeId: Long, clickableIndex: Int, x: Int, y: Int) {
+        val callback = compositeApplier.withTreeLock {
+            findNode(nodeId)?.clickableModifiers?.getOrNull(clickableIndex)?.interactionCallback
         }
+        callback?.invoke()
     }
 
-    @Synchronized
-    private fun tryActivateSync() {
-//        if (!pendingSync || sync != null) {
-//            return
-//        }
-//        pendingSync = false
-//        try {
-//            val newSync = CompositionSync(this, compositeApplier)
-//            newSync.activate()
-//            sync = newSync
-//        } catch (e: Exception) {
-//            // The composition may have been in the middle of an apply batch on another
-//            // thread; retry on the next safe point
-//            ScafallProvider.get().logger.warn("[View@$viewer] Failed to activate composition sync, retrying", e)
-//            pendingSync = true
-//        }
+    /**
+     * Finds the node with the given [nodeId] in the model tree, or `null` when it is
+     * not part of the tree anymore (or never was).
+     */
+    private fun findNode(nodeId: Long, node: LayoutNode = root): LayoutNode? {
+        if (node.id == nodeId) {
+            return node
+        }
+        for (child in node.children) {
+            findNode(nodeId, child)?.let { return it }
+        }
+        return null
     }
+
+    /**
+     * The [ClickableModifier]s of this node, in the order they appear in the
+     * modifier stack.
+     *
+     * The same ordering is used by the client to derive the [clickableIndex] it
+     * reports in [InvokeInteraction][com.wolfyscript.viewportl.network.InvokeInteraction].
+     */
+    private val LayoutNode.clickableModifiers: List<ClickableModifier>
+        get() = modifiers.data.mapNotNull { it.value as? ClickableModifier }
 
     override fun onNodeContentChanged(node: LayoutNode) {
         for (observer in nodeChangeObservers) {
@@ -185,11 +204,10 @@ class ComposedView(
             override = value.override(override)
         }
         _properties = ViewProperties(
-            type = override?.type ?: DefaultViewProperties.type,
+            inventoryType = override?.type ?: DefaultViewProperties.inventoryType,
             dimensions = override?.dimensions ?: DefaultViewProperties.dimensions,
             title = override?.title ?: DefaultViewProperties.title,
         )
-        updateSync()
         // Relay the new properties to the viewer (no-op when no sync is active yet;
         // activation sends the properties itself)
         ComposePayloadSender.send(
@@ -224,10 +242,6 @@ class ComposedView(
             do {
                 runtimeClock.withFrameNanos { nanos ->
                     compositionClock.sendFrame(nanos)
-
-                    // A quiescent point to activate a pending sync (the properties are
-                    // settled by then; the next apply batch, if any, starts afterwards)
-                    tryActivateSync()
 
                     if (requireLayout) {
                         layout()
@@ -324,7 +338,7 @@ class ComposedView(
 
     override fun open() {
         backend.onOpen(runtime, this)
-        ComposePayloadSender.send(viewer, CompositionInit(runtime.id, root))
+        compositeApplier.sync?.activate()
         composition.setContent {
             CompositionLocalProvider(
                 LocalStoreOwner provides runtime,
@@ -332,16 +346,17 @@ class ComposedView(
                 content = backend.content
             )
         }
-        updateSync()
         requireLayout = true
         requireDraw = true
         ComposePayloadSender.send(viewer, OpenCustomUI(runtime.id))
     }
 
+    @Synchronized
     override fun close() {
+        // No late batch-end hook may reactivate the sync
+        pendingSync = false
         backend.onDispose(runtime, this)
-        sync?.deactivate()
-        sync = null
+        compositeApplier.sync?.deactivate()
         composition.dispose()
         recomposer.close()
     }

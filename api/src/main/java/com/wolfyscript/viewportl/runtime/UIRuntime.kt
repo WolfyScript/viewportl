@@ -1,10 +1,8 @@
 package com.wolfyscript.viewportl.runtime
 
 import androidx.compose.runtime.BroadcastFrameClock
-import androidx.compose.runtime.Composable
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.gui.model.StoreOwner
-import com.wolfyscript.viewportl.network.LinkIndex
 import kotlinx.coroutines.CoroutineScope
 import java.util.UUID
 
@@ -29,18 +27,6 @@ interface UIRuntime : CoroutineScope, StoreOwner {
      * so that viewers with different views all use the correct timings and stay synced.
      */
     val frameClock: BroadcastFrameClock
-
-    /**
-     * The registry of this runtime's [links][com.wolfyscript.viewportl.network.LinkId]
-     * (value links and interaction links).
-     *
-     * On the server, interactions reported by the client (via
-     * [InvokeInteraction][com.wolfyscript.viewportl.network.InvokeInteraction]) are resolved
-     * in this index. On the client, the index is unused.
-     */
-    val linkIndex: LinkIndex
-
-
 
     /**
      * Opens the views of all current viewers.

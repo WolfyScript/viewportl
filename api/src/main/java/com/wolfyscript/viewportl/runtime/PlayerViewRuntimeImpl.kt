@@ -17,6 +17,7 @@ internal class PlayerViewRuntimeImpl(val player: UUID, val viewportl: Viewportl)
         }
         if (ownRuntime == null || usedCoroutineContext != coroutineContext) {
             ownRuntime = viewportl.server!!.uiFactory.createRuntime(viewportl, coroutineContext, player)
+            activeRuntime = ownRuntime
             usedCoroutineContext = coroutineContext
         }
         return ownRuntime!!
