@@ -15,7 +15,7 @@ import com.wolfyscript.viewportl.ui.modifier.fillMaxWidth
 import com.wolfyscript.viewportl.ui.modifier.height
 import com.wolfyscript.viewportl.ui.modifier.width
 import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.Icon
+import com.wolfyscript.viewportl.foundation.ItemDisplay
 import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.foundation.Slot
 import com.wolfyscript.viewportl.gui.model.Store
@@ -42,22 +42,22 @@ fun SlotInputTest() {
     Row(Modifier.height(3.slots).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Column(Modifier.width(3.slots).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
                 Slot(
                     value = { store.stack },
                     onValueChange = { store.updateStack(it) }
                 )
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
             Row(Modifier.fillMaxWidth()) {
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
             }
         }
     }

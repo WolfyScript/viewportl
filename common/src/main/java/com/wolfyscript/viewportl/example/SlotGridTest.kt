@@ -8,7 +8,7 @@ import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.ui.layout.Arrangement
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.Icon
+import com.wolfyscript.viewportl.foundation.ItemDisplay
 import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.foundation.Slot
 import com.wolfyscript.viewportl.gui.model.Store
@@ -21,7 +21,6 @@ import com.wolfyscript.viewportl.ui.modifier.width
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
 
 class SlotGridTestStore : Store() {
 
@@ -50,9 +49,9 @@ fun SlotGridTest() {
 
     Row(Modifier.height(3.slots).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Column(Modifier.width(1.slots).fillMaxHeight()) {
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
         }
         Column(Modifier.width(3.slots).fillMaxHeight()) {
             for (i in 0 until 3) {
@@ -67,9 +66,9 @@ fun SlotGridTest() {
             }
         }
         Column(Modifier.width(1.slots).fillMaxHeight()) {
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            Icon(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
         }
     }
 }

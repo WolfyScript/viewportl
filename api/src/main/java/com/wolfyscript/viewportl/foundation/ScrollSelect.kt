@@ -39,7 +39,7 @@ fun ScrollSelect(modifier: ModifierStackBuilder = Modifier, onSubmit: (selectedI
             )
             .scrollSelect(onSubmit = onSubmit),
         content = {
-            Icon(stack = icon)
+            ItemDisplay(stack = icon)
         }
     )
 }

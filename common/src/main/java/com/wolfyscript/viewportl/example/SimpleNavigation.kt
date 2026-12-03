@@ -10,7 +10,7 @@ import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.viewportl.foundation.Button
 import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.Icon
+import com.wolfyscript.viewportl.foundation.ItemDisplay
 import com.wolfyscript.viewportl.foundation.NavKey
 import com.wolfyscript.viewportl.foundation.NavigationRoot
 import com.wolfyscript.viewportl.foundation.Row
@@ -58,11 +58,11 @@ private fun Home(backstack: SnapshotStateList<NavKey>) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Button(onClick = { backstack.add(Settings) }) {
-            Icon(stack = btnSettingsStack)
+            ItemDisplay(stack = btnSettingsStack)
         }
 
         Button(onClick = { backstack.add(About) }) {
-            Icon(stack = btnAboutStack)
+            ItemDisplay(stack = btnAboutStack)
         }
     }
 }
@@ -76,11 +76,11 @@ private fun About(backstack: SnapshotStateList<NavKey>) {
 
     Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-            Icon(stack = iconAboutInfoStack)
+            ItemDisplay(stack = iconAboutInfoStack)
         }
 
         Button(onClick = { backstack.removeLastOrNull() }) {
-            Icon(stack = btnBackStack)
+            ItemDisplay(stack = btnBackStack)
         }
     }
 }
@@ -94,14 +94,14 @@ private fun Settings(backstack: SnapshotStateList<NavKey>) {
 
     Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-            Icon(stack = iconSettingsInfoStack)
+            ItemDisplay(stack = iconSettingsInfoStack)
         }
         Button(
             onClick = {
                 backstack.removeLastOrNull()
             }
         ) {
-            Icon(stack = btnBackStack)
+            ItemDisplay(stack = btnBackStack)
         }
     }
 }

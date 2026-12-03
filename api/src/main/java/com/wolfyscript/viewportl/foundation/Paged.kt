@@ -58,7 +58,7 @@ fun Paged(
                     onPageChange(pageIndex)
                 }
             }) {
-                Icon(stack = PagedDefaults.IconPreviousPage)
+                ItemDisplay(stack = PagedDefaults.IconPreviousPage)
             }
             if (controlContent != null) {
                 Row(Modifier.weight(1f, false)) {
@@ -71,7 +71,7 @@ fun Paged(
                     onPageChange(pageIndex)
                 }
             }) {
-                Icon(stack = PagedDefaults.IconNextPage)
+                ItemDisplay(stack = PagedDefaults.IconNextPage)
             }
         }
     }

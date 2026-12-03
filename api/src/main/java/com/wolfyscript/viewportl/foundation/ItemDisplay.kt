@@ -10,7 +10,7 @@ import com.wolfyscript.viewportl.ui.modifier.itemDisplay
 import com.wolfyscript.viewportl.ui.modifier.size
 
 @Composable
-fun Icon(modifier: ModifierStackBuilder = Modifier, stack: ItemStackSnapshot) {
+fun ItemDisplay(modifier: ModifierStackBuilder = Modifier, stack: ItemStackSnapshot) {
     Box(
         modifier = modifier
             .size(16.dp, 16.dp)

@@ -10,7 +10,7 @@ import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.foundation.Button
 import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.Icon
+import com.wolfyscript.viewportl.foundation.ItemDisplay
 import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.gui.model.Store
 import com.wolfyscript.viewportl.gui.model.store
@@ -68,26 +68,26 @@ fun Counter() {
             .texture(Key.minecraft("toast/tutorial"))
             .padding(18.dp)
     ) {
-        Icon(stack = createCounterStack(count))
+        ItemDisplay(stack = createCounterStack(count))
 
-        Row(Modifier.fillMaxHeight().width(3.slots), Arrangement.Center, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxHeight().width(4.slots), Arrangement.Center, Alignment.CenterVertically) {
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween) {
                 Button(
                     onClick = { countStore.increment() }
                 ) {
-                    Icon(stack = ItemStack(Items.CONCRETE.green()).apply {
+                    ItemDisplay(stack = ItemStack(Items.CONCRETE.green()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Increment".deser().vanilla())
                     }.snapshot())
                 }
                 Button(onClick = { countStore.decrement() }) {
-                    Icon(stack = ItemStack(Items.CONCRETE.red()).apply {
+                    ItemDisplay(stack = ItemStack(Items.CONCRETE.red()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Decrement".deser().vanilla())
                     }.snapshot())
                 }
             }
             if (count != 0) {
                 Button(onClick = { countStore.reset() }) {
-                    Icon(stack = ItemStack(Items.CONCRETE.cyan()).apply {
+                    ItemDisplay(stack = ItemStack(Items.CONCRETE.cyan()).apply {
                         set(DataComponents.CUSTOM_NAME, "<b>Reset".deser().vanilla())
                     }.snapshot())
                 }
