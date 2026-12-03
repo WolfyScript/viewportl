@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.layout.Constraints
 
 /**
@@ -38,7 +39,7 @@ class LayoutModifierData(
     val layoutFn: LayoutModifyScope.(Constraints) -> LayoutModification,
 ) : ModifierData<LayoutModifierNode> {
 
-    override fun create(): LayoutModifierNode {
+    override fun create(layoutNode: LayoutNode): LayoutModifierNode {
         return CustomLayoutModifierNode(layoutFn)
     }
 
@@ -57,7 +58,7 @@ class CustomLayoutModifierNode(val layoutFn: LayoutModifyScope.(Constraints) -> 
         return layoutFn(constraints)
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

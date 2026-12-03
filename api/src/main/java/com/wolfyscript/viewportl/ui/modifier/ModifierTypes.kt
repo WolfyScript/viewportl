@@ -38,6 +38,7 @@ object ModifierTypes {
     val layoutWeight = create<LayoutWeightModifier, LayoutWeightNode>("layout_weight")
     val texture = create<TextureModifier, TextureModifierNode>("texture")
     val itemDisplay = create<ItemDisplayModifier, ItemDisplayModifierNode>("item_display")
+    val text = create<TextModifier, TextModifierNode>("text")
 
     private inline fun <reified D: ModifierData<N>, reified N: ModifierNode> create(key: String): ValueReference<ModifierType<*, *>, ModifierType<D, N>> {
         return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }

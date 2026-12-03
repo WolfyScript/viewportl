@@ -1,9 +1,11 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
-import com.mojang.serialization.Codec
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
+import com.wolfyscript.viewportl.runtime.ComposedView
+import com.wolfyscript.viewportl.runtime.ValueSync
+import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Measurable
 import com.wolfyscript.viewportl.ui.layout.MeasureScope
@@ -16,11 +18,10 @@ import com.wolfyscript.viewportl.ui.measurement.createMeasurePolicyType
 import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
 import com.wolfyscript.viewportl.ui.modifier.Modifier
-import com.wolfyscript.viewportl.ui.modifier.TypedModifier
+import com.wolfyscript.viewportl.ui.modifier.ModifierData
+import com.wolfyscript.viewportl.ui.modifier.SyncValueHolder
 import net.minecraft.network.RegistryFriendlyByteBuf
-import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import java.util.concurrent.atomic.AtomicLong
 
 private val nodeIdGeneration = AtomicLong(0)
@@ -68,28 +69,55 @@ class EmptyMeasurePolicyImpl : MeasurePolicy {
  *
  * @param id A unique identifier for this node, generated automatically if not provided.
  */
-class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, ComposeNodeLifecycleCallback {
+class LayoutNode internal constructor(val view: View, val id: Long = generateNodeId()) : Node, ComposeNodeLifecycleCallback {
 
     override var parent: Node? = null
     internal val children = mutableListOf<LayoutNode>()
+    var attached = false
 
     override val modifierStack = ModifierStackImpl()
+
+    // TODO: Move to separate class
+    private val valueSyncHandles = mutableListOf<ValueSync.Handle>()
+    internal val remoteSyncModifiers = mutableListOf<ModifierData<*>>()
+    ////
+
     override var modifiers: ModifierStackBuilder = Modifier
         set(value) {
             field = value
-            modifierStack.update(value)
+
+            remoteSyncModifiers.clear()
+            for (modifier in value.data) {
+                if (modifier.value is SyncValueHolder<*>) {
+                    val remote = modifier.value.linkAndCreateRemote(this)
+                    if (remote != null) {
+                        remoteSyncModifiers.add(remote)
+                        continue
+                    }
+                }
+                remoteSyncModifiers.add(modifier.value)
+            }
+
+            modifierStack.update(this, value)
         }
 
-    override val arranger: NodeArranger = NodeArrangerImpl(this)
     override var measurePolicy: TypedMeasurePolicy<*> = EmptyMeasurePolicy
         set(value) {
             // Node reused. MeasurePolicy was updated
             field = value
 
-            // TODO: Invalidate measurements & request remeasure
+            // TODO: (Server Inventory / Client-side only) Invalidate measurements & request remeasure
         }
 
-    var attached = false
+    // TODO: (Server Inventory / Client-side only)
+    override val arranger: NodeArranger = NodeArrangerImpl(this)
+
+    fun <T: Any> createLink(provider: ValueProvider<T>, streamCodec: StreamCodec<RegistryFriendlyByteBuf, T>): ValueSync.Handle {
+        require(view is ComposedView) { "Cannot create value link for non-composed views!" }
+        val handle = view.valueSync.register(provider, streamCodec)
+        valueSyncHandles.add(handle)
+        return handle
+    }
 
     override fun insertChildAt(index: Int, child: Node) {
         if (child !is LayoutNode) {
@@ -149,6 +177,9 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
     private fun detach() {
         attached = false
 
+        valueSyncHandles.forEach { it.dispose() }
+        valueSyncHandles.clear()
+        remoteSyncModifiers.clear()
         modifierStack.onNodeDetach()
         children.forEach(LayoutNode::detach)
     }
@@ -157,8 +188,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
      * Node was attached to the compose graph.
      */
     private fun attach() {
-        modifierStack.onNodeAttach()
-
+        modifierStack.onNodeAttach(this)
         attached = true
     }
 
@@ -185,101 +215,7 @@ class LayoutNode internal constructor(val id: Long = generateNodeId()) : Node, C
          *
          * Used to create nodes outside the api module (e.g. the client's root node).
          */
-        fun create(id: Long = generateNodeId()): LayoutNode = LayoutNode(id)
-
-        /**
-         * Wire codec for the entire [LayoutNode] subtree: the node [id], its children
-         * (recursively), its [modifiers][ModifierStackBuilder] data and its [measurePolicy].
-         *
-         * The stateful modifier stack is not encoded, it is rebuilt from the encoded
-         * [ModifierData][com.wolfyscript.viewportl.ui.modifier.ModifierData]s on decode.
-         * The [arranger] is not encoded either, as it is derived from the node itself.
-         * Decoded subtrees are detached; inserting them into the live graph via
-         * [insertChildAt] attaches them.
-         */
-        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutNode> = StreamCodec.recursive { self ->
-            StreamCodec.of(
-                { output, node ->
-                    output.writeVarLong(node.id)
-
-                    output.writeVarInt(node.children.size)
-                    for (child in node.children) {
-                        self.encode(output, child)
-                    }
-
-                    val modifierData = node.modifiers.data
-                    output.writeVarInt(modifierData.size)
-                    for (modifier in modifierData) {
-                        if (modifier.type.streamCodec != null) {
-                            TypedModifier.STREAM_CODEC.encode(output, modifier)
-                        }
-                    }
-
-                    TypedMeasurePolicy.STREAM_CODEC.encode(output, node.measurePolicy)
-                },
-                { input ->
-                    val node = LayoutNode(input.readVarLong())
-
-                    val childCount = input.readVarInt()
-                    for (i in 0 until childCount) {
-                        val child = self.decode(input)
-                        // Linked directly instead of via insertChildAt so that decoding
-                        // does not attach the subtree.
-                        child.parent = node
-                        node.children.add(child)
-                    }
-
-                    val modifierCount = input.readVarInt()
-                    val builder = SimpleModifierStackBuilder()
-                    for (i in 0 until modifierCount) {
-                        builder.push(TypedModifier.STREAM_CODEC.decode(input))
-                    }
-                    node.modifiers = builder
-
-                    node.measurePolicy = TypedMeasurePolicy.STREAM_CODEC.decode(input)
-
-                    node
-                }
-            )
-        }
-
-        /**
-         * Wire codec for the flat content of a single [LayoutNode]: its [id], its
-         * [modifiers][ModifierStackBuilder] data and its [measurePolicy].
-         *
-         * Unlike [STREAM_CODEC], the children are not encoded: structural
-         * (parent/child) information is carried by the insert/remove/move payloads,
-         * which reference node ids only. Decoded nodes are detached.
-         *
-         * Only modifiers whose data is a [CustomPacketPayload] are encoded.
-         */
-        val FLAT_STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutNode> = StreamCodec.of(
-            { output, node ->
-                output.writeVarLong(node.id)
-
-                val encodableModifiers = node.modifiers.data.filter { it.type.streamCodec != null }
-                output.writeVarInt(encodableModifiers.size)
-                for (modifier in encodableModifiers) {
-                    TypedModifier.STREAM_CODEC.encode(output, modifier)
-                }
-
-                TypedMeasurePolicy.STREAM_CODEC.encode(output, node.measurePolicy)
-            },
-            { input ->
-                val node = LayoutNode(input.readVarLong())
-
-                val modifierCount = input.readVarInt()
-                val builder = SimpleModifierStackBuilder()
-                for (i in 0 until modifierCount) {
-                    builder.push(TypedModifier.STREAM_CODEC.decode(input))
-                }
-                node.modifiers = builder
-
-                node.measurePolicy = TypedMeasurePolicy.STREAM_CODEC.decode(input)
-
-                node
-            }
-        )
+        fun create(view: View, id: Long = generateNodeId()): LayoutNode = LayoutNode(view, id)
 
     }
 

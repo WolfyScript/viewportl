@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 
 /**
  * Applies a scroll-selectable modifier to the modifier stack, allowing to select an item by scrolling and submitting the selection by right-clicking.
@@ -38,7 +39,7 @@ class ScrollSelectableModifierDataImpl(
     override val onSubmit: (selectedItem: Int) -> Unit
 ) : ScrollSelectableModifier {
 
-    override fun create(): ScrollSelectableModifierNode {
+    override fun create(layoutNode: LayoutNode): ScrollSelectableModifierNode {
         return ScrollSelectableModifierNodeImpl(onSubmit)
     }
 
@@ -49,7 +50,7 @@ class ScrollSelectableModifierDataImpl(
 
 class ScrollSelectableModifierNodeImpl(override val onSubmit: (selectedItem: Int) -> Unit) : ScrollSelectableModifierNode {
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

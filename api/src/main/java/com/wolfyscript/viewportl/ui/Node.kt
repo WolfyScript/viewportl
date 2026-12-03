@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.ui
 
+import com.wolfyscript.viewportl.runtime.ComposedView
 import com.wolfyscript.viewportl.ui.layout.NodeArranger
 import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.ModifierStack
@@ -25,7 +26,7 @@ interface Node {
          * Invoking this function produces a fresh [LayoutNode] with default configuration,
          * suitable for insertion into the compose graph via [insertChildAt].
          */
-        val Constructor: () -> Node = { LayoutNode() }
+        val Constructor: (ComposedView) -> Node = { LayoutNode(it) }
 
         /**
          * Sets the [modifier stack][ModifierStackBuilder] on this [Node].

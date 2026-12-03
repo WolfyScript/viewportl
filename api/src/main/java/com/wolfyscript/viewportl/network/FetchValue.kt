@@ -1,16 +1,35 @@
 package com.wolfyscript.viewportl.network
 
+import com.wolfyscript.viewportl.ui.ValuePhase
+import net.minecraft.core.UUIDUtil
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import java.util.UUID
+
 /**
- * C2S: Requests the current value of the value-providing modifier at
- * [nodeId]/[valueIndex] from the server.
+ * C2S: Requests the current value from the server view value index
  *
- * @param runtimeId the id of the [UIRuntime][com.wolfyscript.viewportl.runtime.UIRuntime] that owns the value
- * @param nodeId the id of the node that provides the value
- * @param valueIndex the index of the value-providing modifier within the node's modifier
- *        stack (counting only value-providing modifiers, in stack order)
+ * @param id The id of the value in the active views value index
+ * @param valuePhase The phase in which this value was requested
  */
 class FetchValue(
-    val runtimeId: Long,
-    val nodeId: Long,
-    val valueIndex: Int,
-)
+    val id: UUID,
+    val valuePhase: ValuePhase
+) : CustomPacketPayload {
+
+    companion object {
+
+        val TYPE = createViewportlCustomPacketPayloadType<FetchValue>("compose/fetch_value")
+
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, FetchValue> = StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC, FetchValue::id,
+            ValuePhase.STREAM_CODEC, FetchValue::valuePhase
+        ) { id, phase ->
+            FetchValue(id, phase)
+        }
+
+    }
+
+    override fun type(): CustomPacketPayload.Type<FetchValue> = TYPE
+}

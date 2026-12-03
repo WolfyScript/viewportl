@@ -4,6 +4,7 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReusableComposeNode
 import com.wolfyscript.viewportl.gui.model.LocalView
+import com.wolfyscript.viewportl.runtime.ComposedView
 import com.wolfyscript.viewportl.runtime.NodeChangeTarget
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.ModelNodeApplier
@@ -33,7 +34,9 @@ import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
 fun Layout(modifier: ModifierStackBuilder, content: @Composable () -> Unit, measurePolicy: TypedMeasurePolicy<*>) {
     val view = LocalView.current
     ReusableComposeNode<Node, AbstractApplier<Node>>(
-        factory = Node.Constructor,
+        factory = {
+            Node.Constructor(view as ComposedView)
+        },
         update = {
             // The blocks only run when the value actually changes (or on first
             // insertion), so onNodeContentChanged is a no-op for unchanged nodes

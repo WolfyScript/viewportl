@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
+import com.wolfyscript.viewportl.ui.LayoutNode
 
 /**
  * Adds a slot input modifier to the modifier stack that defines how an item slot behaves,
@@ -69,7 +70,7 @@ class SlotInputModifierImpl(
     override val value: () -> ItemStackSnapshot
 ) : SlotInputModifier<SlotInputModifierNode> {
 
-    override fun create(): SlotInputModifierNode {
+    override fun create(layoutNode: LayoutNode): SlotInputModifierNode {
         return SlotInputModifierNodeImpl(canPlace, canTake, onValueChange, value)
     }
 
@@ -109,7 +110,7 @@ class SlotInputModifierNodeImpl(
         TODO("Not yet implemented")
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

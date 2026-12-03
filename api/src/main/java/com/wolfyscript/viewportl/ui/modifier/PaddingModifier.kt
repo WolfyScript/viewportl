@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -56,7 +57,7 @@ class PaddingModifier(
         }
     }
 
-    override fun create(): PaddingModifierNode {
+    override fun create(layoutNode: LayoutNode): PaddingModifierNode {
         return PaddingModifierNode(start, top, end, bottom)
     }
 
@@ -92,7 +93,7 @@ class PaddingModifierNode(
         }
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

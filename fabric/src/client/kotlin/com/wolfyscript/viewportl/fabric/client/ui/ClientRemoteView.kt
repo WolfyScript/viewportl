@@ -2,12 +2,15 @@ package com.wolfyscript.viewportl.fabric.client.ui
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.network.CompositionViewProperties
+import com.wolfyscript.viewportl.network.LayoutNodeProperties
+import com.wolfyscript.viewportl.network.createLayoutNode
 import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.runtime.DefaultViewProperties
 import com.wolfyscript.viewportl.runtime.FrameDriver
 import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
+import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
 import com.wolfyscript.viewportl.ui.ViewProperties
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
@@ -38,7 +41,7 @@ class ClientRemoteView(
     override val backend: ClientRemoteViewBackend,
 ) : View, CoroutineScope {
 
-    override var root: LayoutNode = LayoutNode.create()
+    override var root: LayoutNode = LayoutNode.create(this)
 
     private val nodes = ConcurrentHashMap<Long, LayoutNode>()
 
@@ -71,10 +74,11 @@ class ClientRemoteView(
     /**
      * Replaces the whole composition with a new root node.
      */
-    fun handleInit(node: LayoutNode) {
+    fun handleInit(nodeProps: LayoutNodeProperties) {
         synchronized(treeLock) {
             nodes.clear()
             root.clearChildren()
+            val node = nodeProps.createLayoutNode(this)
             nodes[node.id] = node
             root = node
         }
@@ -85,7 +89,8 @@ class ClientRemoteView(
     /**
      * Registers the content of a new (detached) node.
      */
-    fun handleNewNode(node: LayoutNode) {
+    fun handleNewNode(nodeProps: LayoutNodeProperties) {
+        val node = nodeProps.createLayoutNode(this)
         if (nodes.putIfAbsent(node.id, node) != null) {
             ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: new node payload for already-registered id {}", node.id)
         }
@@ -95,15 +100,17 @@ class ClientRemoteView(
      * Replaces the content of an already registered node in place,
      * keeping its position in the tree.
      */
-    fun handleUpdateNode(node: LayoutNode) {
-        val existing = nodes[node.id]
+    fun handleUpdateNode(nodeProps: LayoutNodeProperties) {
+        val existing = nodes[nodeProps.nodeId]
         if (existing == null) {
-            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", node.id)
+            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", nodeProps.nodeId)
             return
         }
         synchronized(treeLock) {
-            existing.modifiers = node.modifiers
-            existing.measurePolicy = node.measurePolicy
+            existing.modifiers = SimpleModifierStackBuilder().apply {
+                nodeProps.remoteModifiers.forEach { push(it) }
+            }
+            existing.measurePolicy = nodeProps.measurePolicy
         }
         requireLayout = true
     }
@@ -169,7 +176,7 @@ class ClientRemoteView(
         synchronized(treeLock) {
             nodes.clear()
             root.clearChildren()
-            root = LayoutNode.create()
+            root = LayoutNode.create(this)
         }
         ready = false
         requireLayout = true

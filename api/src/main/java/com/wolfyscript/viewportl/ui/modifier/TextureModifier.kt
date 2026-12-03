@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
@@ -96,7 +97,7 @@ class TextureModifierDataImpl(
 ) : TextureModifier {
 
 
-    override fun create(): TextureModifierNode {
+    override fun create(layoutNode: LayoutNode): TextureModifierNode {
         return TextureModifierNodeImpl(enabled, disabled, focused, sprite)
     }
 
@@ -116,7 +117,7 @@ class TextureModifierNodeImpl(
     override var sprite: Boolean,
 ) : TextureModifierNode {
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

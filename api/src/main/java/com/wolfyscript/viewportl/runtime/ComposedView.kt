@@ -66,7 +66,7 @@ class ComposedView(
     override val coroutineContext: CoroutineContext = runtime.coroutineContext + compositionClock + job
 
     // Composition
-    override val root: LayoutNode = LayoutNode().apply {
+    override val root: LayoutNode = LayoutNode(this).apply {
         measurePolicy = MeasurePolicies.root.resolveOrThrow().createTypedMeasurePolicy(RootMeasurePolicy)
     }
     private val recomposer = Recomposer(coroutineContext)
@@ -87,9 +87,7 @@ class ComposedView(
 
     // Remote sync (views of type CUSTOM are synced to their viewer instead of rendered locally)
     private var sync: CompositionSync? = null
-
-    @Volatile
-    private var pendingSync = false
+    val valueSync: ValueSync = ValueSync(this)
 
     // Node content change observers (e.g. remote sync)
     private val nodeChangeObservers = mutableListOf<NodeChangeTarget>()
@@ -354,7 +352,6 @@ class ComposedView(
     @Synchronized
     override fun close() {
         // No late batch-end hook may reactivate the sync
-        pendingSync = false
         backend.onDispose(runtime, this)
         compositeApplier.sync?.deactivate()
         composition.dispose()

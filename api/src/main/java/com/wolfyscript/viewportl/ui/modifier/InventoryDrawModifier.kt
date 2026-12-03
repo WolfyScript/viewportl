@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.layout.Offset
 
 /**
@@ -75,7 +76,7 @@ class InventoryDrawModifierDataImpl(
     override val draw: InventoryDrawScope.() -> Unit
 ) : InventoryDrawModifierData<InventoryDrawModifierNode> {
 
-    override fun create(): InventoryDrawModifierNodeImpl {
+    override fun create(layoutNode: LayoutNode): InventoryDrawModifierNodeImpl {
         return InventoryDrawModifierNodeImpl(draw)
     }
 
@@ -109,7 +110,7 @@ class InventoryDrawModifierNodeImpl(
         }
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

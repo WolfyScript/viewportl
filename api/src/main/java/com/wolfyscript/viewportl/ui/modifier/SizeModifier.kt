@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -124,7 +125,7 @@ class SizeModifier(
         }
     }
 
-    override fun create(): SizeModifierNode {
+    override fun create(layoutNode: LayoutNode): SizeModifierNode {
         return SizeModifierNode(
             minWidth, minHeight, maxWidth, maxHeight, enforceIncoming
         )
@@ -179,7 +180,7 @@ class SizeModifierNode(
         )
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 
@@ -243,7 +244,7 @@ class DefaultMinSizeModifier(
         }
     }
 
-    override fun create(): DefaultMinSizeModifierNode {
+    override fun create(layoutNode: LayoutNode): DefaultMinSizeModifierNode {
         return DefaultMinSizeModifierNode(minWidth, minHeight)
     }
 
@@ -261,7 +262,7 @@ class DefaultMinSizeModifierNode(
     var minHeight: Dp = Dp.Unspecified,
 ) : ModifierNode, LayoutModifierNode {
 
-    override fun onAttach() {}
+    override fun onAttach(layoutNode: LayoutNode) {}
 
     override fun onDetach() {}
 
@@ -315,7 +316,7 @@ class FillModifierData(
 
     override fun type(): CustomPacketPayload.Type<out CustomPacketPayload> = TYPE
 
-    override fun create(): FillModifierNode {
+    override fun create(layoutNode: LayoutNode): FillModifierNode {
         return FillModifierNode(direction, fraction)
     }
 
@@ -358,7 +359,7 @@ class FillModifierNode(
         }
     }
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

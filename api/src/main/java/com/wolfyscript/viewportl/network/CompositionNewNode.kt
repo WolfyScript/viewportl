@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
 /**
  * Announces a new node to the client: sends the flat content of the node (id, modifiers,
- * measure policy) via [LayoutNode.FLAT_STREAM_CODEC] exactly once.
+ * measure policy) exactly once.
  *
  * The node is detached: it has no parent and no children. Attaching it to its parent
  * happens later via a [CompositionInsertNode] that references it by id.
@@ -18,7 +18,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  */
 class CompositionNewNode(
     val runtimeId: Long,
-    val node: LayoutNode
+    val node: LayoutNodeProperties
 ) : CustomPacketPayload {
 
     companion object {
@@ -27,7 +27,7 @@ class CompositionNewNode(
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, CompositionNewNode> = StreamCodec.composite(
             ByteBufCodecs.VAR_LONG, CompositionNewNode::runtimeId,
-            LayoutNode.FLAT_STREAM_CODEC, CompositionNewNode::node
+            LayoutNodeProperties.STREAM_CODEC, CompositionNewNode::node
         ) { runtimeId, node ->
             CompositionNewNode(runtimeId, node)
         }

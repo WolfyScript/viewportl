@@ -4,6 +4,7 @@ import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.viewportl.ui.IntrinsicDimension
 import com.wolfyscript.viewportl.ui.IntrinsicSize
 import com.wolfyscript.viewportl.ui.LayoutCoordinates
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
@@ -25,7 +26,7 @@ interface ModifierData<N : ModifierNode> {
      *
      * @return A newly instantiated [ModifierNode] of type [N] populated with the stored modifier values.
      */
-    fun create(): N
+    fun create(layoutNode: LayoutNode): N
 
     /**
      * Applies the modifier values stored in this data holder to an existing [ModifierNode] instance.
@@ -41,7 +42,7 @@ interface ModifierData<N : ModifierNode> {
  */
 interface ModifierNode {
 
-    fun onAttach()
+    fun onAttach(layoutNode: LayoutNode)
 
     fun onDetach()
 

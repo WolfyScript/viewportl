@@ -32,6 +32,7 @@ fun Registry<ModifierType<*, *>>.registerModifierTypes(): Registry<ModifierType<
     registerLayoutWeightModifier()
     registerTextureModifier()
     registerItemDisplayModifier()
+    registerTextModifier()
 
     return this
 }

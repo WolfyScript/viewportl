@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.foundation.layout
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.IntrinsicSize
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
@@ -64,7 +65,7 @@ class IntrinsicWidthModifier(
         }
     }
 
-    override fun create(): IntrinsicsWidthModifierNode = IntrinsicsWidthModifierNode(width, enforceIncoming)
+    override fun create(layoutNode: LayoutNode): IntrinsicsWidthModifierNode = IntrinsicsWidthModifierNode(width, enforceIncoming)
 
     override fun update(node: IntrinsicsWidthModifierNode) {
         node.width = this.width
@@ -80,7 +81,7 @@ class IntrinsicsWidthModifierNode(
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {
 
-    override fun onAttach() {}
+    override fun onAttach(layoutNode: LayoutNode) {}
 
     override fun onDetach() {}
 
@@ -138,7 +139,7 @@ class IntrinsicHeightModifier(
         }
     }
 
-    override fun create(): IntrinsicsHeightModifierNode = IntrinsicsHeightModifierNode(height, enforceIncoming)
+    override fun create(layoutNode: LayoutNode): IntrinsicsHeightModifierNode = IntrinsicsHeightModifierNode(height, enforceIncoming)
 
     override fun update(node: IntrinsicsHeightModifierNode) {
         node.height = this.height
@@ -154,7 +155,7 @@ class IntrinsicsHeightModifierNode(
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {
 
-    override fun onAttach() {}
+    override fun onAttach(layoutNode: LayoutNode) {}
 
     override fun onDetach() {}
 

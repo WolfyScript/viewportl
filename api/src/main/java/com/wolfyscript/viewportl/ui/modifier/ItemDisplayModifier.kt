@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -46,7 +47,7 @@ class ItemDisplayModifierDataImpl(
 ) : ItemDisplayModifier {
 
 
-    override fun create(): ItemDisplayModifierNode {
+    override fun create(layoutNode: LayoutNode): ItemDisplayModifierNode {
         return ItemDisplayModifierNodeImpl(stack)
     }
 
@@ -60,7 +61,7 @@ class ItemDisplayModifierNodeImpl(
     override var stack: ItemStack
 ) : ItemDisplayModifierNode {
 
-    override fun onAttach() {
+    override fun onAttach(layoutNode: LayoutNode) {
 
     }
 

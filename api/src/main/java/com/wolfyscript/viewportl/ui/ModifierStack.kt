@@ -53,7 +53,7 @@ class ModifierStackImpl() : ModifierStack {
      */
     private var performedLayoutModification: Boolean = false
 
-    fun update(stackBuilder: ModifierStackBuilder) {
+    fun update(layoutNode: LayoutNode, stackBuilder: ModifierStackBuilder) {
         val previousData = data
         data = stackBuilder.data
         if (previousData.size == data.size) {
@@ -71,7 +71,7 @@ class ModifierStackImpl() : ModifierStack {
                     }
 
                     ReplaceNode -> {
-                        structuralChange()
+                        structuralChange(layoutNode)
                     }
                 }
             }
@@ -79,10 +79,10 @@ class ModifierStackImpl() : ModifierStack {
             invalidateCache()
             modifiers.clear() // Modifiers should be empty already! just make sure... maybe an assert would be better
             for (newData in data) {
-                val modifier = newData.value.create()
+                val modifier = newData.value.create(layoutNode)
                 modifiers += modifier
                 if (attached) {
-                    modifier.onAttach()
+                    modifier.onAttach(layoutNode)
                 }
             }
         } else if (data.isEmpty()) {
@@ -92,12 +92,12 @@ class ModifierStackImpl() : ModifierStack {
             }
             modifiers.clear()
         } else {
-            structuralChange()
+            structuralChange(layoutNode)
         }
 
     }
 
-    private fun structuralChange() {
+    private fun structuralChange(layoutNode: LayoutNode) {
         invalidateCache()
         // TODO: Structural update, for now just remove all and readd new
         for (node in modifiers) {
@@ -105,10 +105,10 @@ class ModifierStackImpl() : ModifierStack {
         }
         modifiers.clear()
         for (modifierData in data) {
-            val modifier = modifierData.value.create()
+            val modifier = modifierData.value.create(layoutNode)
             modifiers += modifier
             if (attached) {
-                modifier.onAttach()
+                modifier.onAttach(layoutNode)
             }
         }
     }
@@ -297,9 +297,9 @@ class ModifierStackImpl() : ModifierStack {
     /**
      * Called when a node that owns this modifier stack is attached to the tree
      */
-    fun onNodeAttach() {
+    fun onNodeAttach(node: LayoutNode) {
         for (modifier in modifiers) {
-            modifier.onAttach()
+            modifier.onAttach(node)
         }
 
         attached = true
