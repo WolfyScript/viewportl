@@ -3,23 +3,11 @@ package com.wolfyscript.viewportl.ui
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
-import com.wolfyscript.viewportl.runtime.ComposedView
-import com.wolfyscript.viewportl.runtime.ValueSync
+import com.wolfyscript.viewportl.runtime.NodeValueSyncHolder
 import com.wolfyscript.viewportl.runtime.View
-import com.wolfyscript.viewportl.ui.layout.Constraints
-import com.wolfyscript.viewportl.ui.layout.Measurable
-import com.wolfyscript.viewportl.ui.layout.MeasureScope
-import com.wolfyscript.viewportl.ui.layout.Measurements
-import com.wolfyscript.viewportl.ui.layout.NodeArranger
-import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
-import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
-import com.wolfyscript.viewportl.ui.measurement.TypedMeasurePolicy
-import com.wolfyscript.viewportl.ui.measurement.createMeasurePolicyType
-import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
-import com.wolfyscript.viewportl.ui.modifier.ModifierStackBuilder
-import com.wolfyscript.viewportl.ui.modifier.Modifier
-import com.wolfyscript.viewportl.ui.modifier.ModifierData
-import com.wolfyscript.viewportl.ui.modifier.SyncValueHolder
+import com.wolfyscript.viewportl.ui.layout.*
+import com.wolfyscript.viewportl.ui.measurement.*
+import com.wolfyscript.viewportl.ui.modifier.*
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import java.util.concurrent.atomic.AtomicLong
@@ -69,7 +57,11 @@ class EmptyMeasurePolicyImpl : MeasurePolicy {
  *
  * @param id A unique identifier for this node, generated automatically if not provided.
  */
-class LayoutNode internal constructor(val view: View, val id: Long = generateNodeId()) : Node, ComposeNodeLifecycleCallback {
+class LayoutNode internal constructor(
+    val view: View,
+    val id: Long = generateNodeId(),
+    val valueSyncHolder: NodeValueSyncHolder? = null
+) : Node, ComposeNodeLifecycleCallback {
 
     override var parent: Node? = null
     internal val children = mutableListOf<LayoutNode>()
@@ -77,25 +69,15 @@ class LayoutNode internal constructor(val view: View, val id: Long = generateNod
 
     override val modifierStack = ModifierStackImpl()
 
-    // TODO: Move to separate class
-    private val valueSyncHandles = mutableListOf<ValueSync.Handle>()
-    internal val remoteSyncModifiers = mutableListOf<ModifierData<*>>()
-    ////
-
     override var modifiers: ModifierStackBuilder = Modifier
         set(value) {
             field = value
 
-            remoteSyncModifiers.clear()
-            for (modifier in value.data) {
-                if (modifier.value is SyncValueHolder<*>) {
-                    val remote = modifier.value.linkAndCreateRemote(this)
-                    if (remote != null) {
-                        remoteSyncModifiers.add(remote)
-                        continue
-                    }
+            if (valueSyncHolder != null) {
+                valueSyncHolder.clearModifiers()
+                for (modifier in value.data) {
+                    valueSyncHolder.addRemoteSyncedModifier(this, modifier)
                 }
-                remoteSyncModifiers.add(modifier.value)
             }
 
             modifierStack.update(this, value)
@@ -111,13 +93,6 @@ class LayoutNode internal constructor(val view: View, val id: Long = generateNod
 
     // TODO: (Server Inventory / Client-side only)
     override val arranger: NodeArranger = NodeArrangerImpl(this)
-
-    fun <T: Any> createLink(provider: ValueProvider<T>, streamCodec: StreamCodec<RegistryFriendlyByteBuf, T>): ValueSync.Handle {
-        require(view is ComposedView) { "Cannot create value link for non-composed views!" }
-        val handle = view.valueSync.register(provider, streamCodec)
-        valueSyncHandles.add(handle)
-        return handle
-    }
 
     override fun insertChildAt(index: Int, child: Node) {
         if (child !is LayoutNode) {
@@ -177,9 +152,7 @@ class LayoutNode internal constructor(val view: View, val id: Long = generateNod
     private fun detach() {
         attached = false
 
-        valueSyncHandles.forEach { it.dispose() }
-        valueSyncHandles.clear()
-        remoteSyncModifiers.clear()
+        valueSyncHolder?.dispose()
         modifierStack.onNodeDetach()
         children.forEach(LayoutNode::detach)
     }
@@ -196,7 +169,6 @@ class LayoutNode internal constructor(val view: View, val id: Long = generateNod
         assert(attached) { "onReuse called on non-attached Node" }
 
 
-
     }
 
     override fun onDeactivate() {
@@ -208,14 +180,15 @@ class LayoutNode internal constructor(val view: View, val id: Long = generateNod
 
     companion object {
 
-        val EmptyMeasurePolicy = MeasurePolicies.empty.resolveOrThrow().createTypedMeasurePolicy(EmptyMeasurePolicyImpl())
+        val EmptyMeasurePolicy =
+            MeasurePolicies.empty.resolveOrThrow().createTypedMeasurePolicy(EmptyMeasurePolicyImpl())
 
         /**
          * Creates a new [LayoutNode] with the given [id], or a generated id if none is provided.
          *
          * Used to create nodes outside the api module (e.g. the client's root node).
          */
-        fun create(view: View, id: Long = generateNodeId()): LayoutNode = LayoutNode(view, id)
+        fun create(view: View, id: Long = generateNodeId(), syncHolder: NodeValueSyncHolder? = null): LayoutNode = LayoutNode(view, id, syncHolder)
 
     }
 

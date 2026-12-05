@@ -1,8 +1,11 @@
 package com.wolfyscript.viewportl.fabric.client.ui
 
 import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.viewportl.client.runtime.SimpleValueSyncReceiver
+import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.LayoutNodeProperties
+import com.wolfyscript.viewportl.network.ValueUpdate
 import com.wolfyscript.viewportl.network.createLayoutNode
 import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.runtime.DefaultViewProperties
@@ -11,6 +14,7 @@ import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
+import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.ViewProperties
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
@@ -39,9 +43,13 @@ class ClientRemoteView(
     override val runtime: UIRuntime,
     override val viewer: UUID,
     override val backend: ClientRemoteViewBackend,
-) : View, CoroutineScope {
+    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver()
+) : View, CoroutineScope, ValueSyncReceiver by valueSyncReceiver {
 
     override var root: LayoutNode = LayoutNode.create(this)
+
+    override var phase: ValuePhase = ValuePhase.LAYOUT
+        internal set
 
     private val nodes = ConcurrentHashMap<Long, LayoutNode>()
 
@@ -61,6 +69,7 @@ class ClientRemoteView(
 
     @Volatile
     private var requireLayout = true
+
 
     init {
         frameDriver.start(runtime)
@@ -194,6 +203,10 @@ class ClientRemoteView(
         requireLayout = true
     }
 
+    fun handleValueUpdate(payload: ValueUpdate) {
+        valueSyncReceiver.updateValue(payload.id, payload.value.value)
+    }
+
     // -----------------------------------------------------------------
     // Frame loop (client thread)
     // -----------------------------------------------------------------
@@ -212,11 +225,13 @@ class ClientRemoteView(
                     if (ready && requireLayout) {
                         synchronized(treeLock) {
                             requireLayout = false
+                            phase = ValuePhase.LAYOUT
                             try {
                                 measureAndPlace()
                             } catch (e: Exception) {
                                 ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
                             }
+                            phase = ValuePhase.RENDER
                         }
                     }
                 }
@@ -251,6 +266,14 @@ class ClientRemoteView(
     override fun close() {
         handleClear()
         job.cancel()
+    }
+
+    fun handleCompositionComplete() {
+
+    }
+
+    fun handleCompositionBegin() {
+
     }
 
 }

@@ -30,10 +30,12 @@ class CompositeNodeApplier(
     }
 
     override fun onBeginChanges() {
+        sync?.onCompositionBegin()
     }
 
     override fun onEndChanges() {
         model.onEndChanges()
+        sync?.onCompositionComplete()
         ScafallProvider.get().logger.info("Completed Composition!")
     }
 

@@ -2,7 +2,13 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.network.SyncValueTypes
+import com.wolfyscript.viewportl.ui.Attachable
 import com.wolfyscript.viewportl.ui.LayoutNode
+import com.wolfyscript.viewportl.ui.Linkable
+import com.wolfyscript.viewportl.ui.RemoteValueProvider
+import com.wolfyscript.viewportl.ui.SourceValueProvider
+import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
@@ -10,15 +16,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 
-fun ModifierStackBuilder.itemDisplay(stack: ItemStack): ModifierStackBuilder {
+fun ModifierStackBuilder.itemDisplay(stack: () -> ItemStack): ModifierStackBuilder {
     return push(
-        ModifierTypes.itemDisplay.resolveOrThrow().createTypedModifier(ItemDisplayModifierDataImpl(stack))
+        ModifierTypes.itemDisplay.resolveOrThrow().createTypedModifier(ItemDisplayModifierDataImpl(SourceValueProvider(stack)))
     )
 }
 
-interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, CustomPacketPayload {
+interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, SyncValueHolder<ItemDisplayModifier>, CustomPacketPayload {
 
-    val stack: ItemStack
+    val stack: ValueProvider<ItemStack>
 
     companion object {
 
@@ -26,9 +32,9 @@ interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, CustomPac
         val TYPE: CustomPacketPayload.Type<ItemDisplayModifier> = CustomPacketPayload.Type(ID)
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ItemDisplayModifier> = StreamCodec.composite(
-            ItemStack.STREAM_CODEC, { it.stack },
+            RemoteValueProvider.STREAM_CODEC, { it.stack as RemoteValueProvider<ItemStack> },
         ) { stack ->
-            ItemDisplayModifierDataImpl(stack)
+            ItemDisplayModifierDataImpl(stack as ValueProvider<ItemStack>)
         }
     }
 
@@ -38,12 +44,12 @@ interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, CustomPac
 
 interface ItemDisplayModifierNode : ModifierNode {
 
-    var stack: ItemStack
+    var stack: ValueProvider<ItemStack>
 
 }
 
 class ItemDisplayModifierDataImpl(
-    override val stack: ItemStack
+    override val stack: ValueProvider<ItemStack>
 ) : ItemDisplayModifier {
 
 
@@ -55,14 +61,20 @@ class ItemDisplayModifierDataImpl(
         node.stack = stack
     }
 
+    override fun linkAndCreateRemote(layoutNode: LayoutNode): ItemDisplayModifier {
+        return ItemDisplayModifierDataImpl((stack as Linkable<ItemStack>).createLink(layoutNode, SyncValueTypes.itemStack.resolveOrThrow()))
+    }
+
 }
 
 class ItemDisplayModifierNodeImpl(
-    override var stack: ItemStack
+    override var stack: ValueProvider<ItemStack>
 ) : ItemDisplayModifierNode {
 
     override fun onAttach(layoutNode: LayoutNode) {
-
+        if (stack is Attachable<*>) {
+            (stack as Attachable<*>).attach(layoutNode)
+        }
     }
 
     override fun onDetach() {

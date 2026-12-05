@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.network
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.runtime.ComposedView
+import com.wolfyscript.viewportl.ui.ValuePhase
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -25,6 +26,8 @@ object CustomUIPayloads {
         PayloadTypeRegistry.serverboundPlay().apply {
             register(CustomUIClose.TYPE, CustomUIClose.STREAM_CODEC)
             register(InvokeInteraction.TYPE, InvokeInteraction.STREAM_CODEC)
+            register(ComposePhaseStart.TYPE, ComposePhaseStart.STREAM_CODEC)
+            register(ComposePhaseEnd.TYPE, ComposePhaseEnd.STREAM_CODEC)
         }
 
         // The client hit-tests its synced composition locally and reports the clicked
@@ -45,7 +48,30 @@ object CustomUIPayloads {
         // v1: the client closes its own screen; the server keeps the runtime's state
         ServerPlayNetworking.registerGlobalReceiver(CustomUIClose.TYPE) { payload, context ->
         }
+
+        ServerPlayNetworking.registerGlobalReceiver(ComposePhaseStart.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+
+            if (view.phase == ValuePhase.NONE) {
+                view.phase = payload.valuePhase
+            }
+        }
+
+        ServerPlayNetworking.registerGlobalReceiver(ComposePhaseEnd.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+
+            view.phase = ValuePhase.NONE
+        }
     }
+
 
     fun registerClientBound() {
         PayloadTypeRegistry.clientboundPlay().apply {
@@ -70,6 +96,10 @@ object CustomUIPayloads {
             register(CompositionRemoveNodes.TYPE, CompositionRemoveNodes.STREAM_CODEC)
             register(CompositionMoveNodes.TYPE, CompositionMoveNodes.STREAM_CODEC)
             register(CompositionClear.TYPE, CompositionClear.STREAM_CODEC)
+            register(CompositionBegin.TYPE, CompositionBegin.STREAM_CODEC)
+            register(CompositionComplete.TYPE, CompositionComplete.STREAM_CODEC)
+
+            register(ValueUpdate.TYPE, ValueUpdate.STREAM_CODEC)
         }
     }
 

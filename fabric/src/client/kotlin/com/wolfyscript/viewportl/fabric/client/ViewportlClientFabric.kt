@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.fabric.client
 
-import com.wolfyscript.viewportl.ViewportlClient
+import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.fabric.client.ui.ClientUIManager
 import com.wolfyscript.viewportl.fabric.client.ui.FabricClientUIFactory
 import com.wolfyscript.viewportl.gui.factories.ClientUIFactory

@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.fabric
 
-import com.wolfyscript.viewportl.ViewportlClient
+import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.common.CommonViewportl
 import com.wolfyscript.viewportl.fabric.server.FabricViewportlServer
 import net.minecraft.server.MinecraftServer

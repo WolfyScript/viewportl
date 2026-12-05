@@ -1,4 +1,4 @@
-package com.wolfyscript.viewportl
+package com.wolfyscript.viewportl.client
 
 import com.wolfyscript.scafall.loader.module.Client
 import com.wolfyscript.viewportl.gui.factories.ClientUIFactory

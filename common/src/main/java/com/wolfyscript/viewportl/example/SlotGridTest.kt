@@ -49,9 +49,9 @@ fun SlotGridTest() {
 
     Row(Modifier.height(3.slots).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Column(Modifier.width(1.slots).fillMaxHeight()) {
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
         }
         Column(Modifier.width(3.slots).fillMaxHeight()) {
             for (i in 0 until 3) {
@@ -66,9 +66,9 @@ fun SlotGridTest() {
             }
         }
         Column(Modifier.width(1.slots).fillMaxHeight()) {
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-            ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+            ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
         }
     }
 }

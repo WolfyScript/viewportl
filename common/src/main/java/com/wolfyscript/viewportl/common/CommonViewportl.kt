@@ -20,7 +20,7 @@ package com.wolfyscript.viewportl.common
 
 import com.wolfyscript.scafall.loader.module.BasicModule
 import com.wolfyscript.viewportl.Viewportl
-import com.wolfyscript.viewportl.ViewportlClient
+import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.ViewportlServer
 import com.wolfyscript.viewportl.common.registry.CommonViewportlRegistries
 

@@ -4,11 +4,13 @@ import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.viewportl.network.CustomUIClose
 import com.wolfyscript.viewportl.network.InvokeInteraction
 import com.wolfyscript.viewportl.ui.LayoutNode
+import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.findTopmostClickable
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.modifier.ClickableModifierNode
 import com.wolfyscript.viewportl.ui.modifier.ItemDisplayModifierNode
+import com.wolfyscript.viewportl.ui.modifier.TextModifierNode
 import com.wolfyscript.viewportl.ui.modifier.TextureModifierNode
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
@@ -38,7 +40,7 @@ class ClientCustomUIScreen(
 ) : Screen(Component.empty()) {
 
     companion object {
-        const val DEBUG: Boolean = true
+        const val DEBUG: Boolean = false
     }
 
     val runtimeId: Long = view.runtime.id
@@ -58,7 +60,9 @@ class ClientCustomUIScreen(
         extractor.fill(x0, y0, x0 + uiWidth, y0 + uiHeight, 0xFF181818.toInt())
 
         view.withTreeLock {
+            view.phase = ValuePhase.RENDER
             drawNode(extractor, null, Offset.Zero, view.root, x0, y0, mouseX, mouseY)
+            view.phase = ValuePhase.NONE
         }
 
         view.properties.title.component?.let { title ->
@@ -155,12 +159,26 @@ class ClientCustomUIScreen(
             } else {
                 itemCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
             }
-            
-            extractor.item(
-                itemDisplayNode.stack,
-                screenOriginX + itemOrigin.x.roundToPixels(),
-                screenOriginY + itemOrigin.y.roundToPixels(),
-            )
+
+            itemDisplayNode.stack.value?.let { stack ->
+                extractor.item(
+                    stack,
+                    screenOriginX + itemOrigin.x.roundToPixels(),
+                    screenOriginY + itemOrigin.y.roundToPixels(),
+                )
+            }
+        }
+
+        val textNode = node.modifierStack.modifiers.filterIsInstance<TextModifierNode>().lastOrNull()
+        if (textNode != null) {
+            val textCoords = node.modifierStack.getClosestCoordinateSystemFor(textNode) ?: node.arranger.innerCoordinateSystem
+            val textOrigin = parentOffset + if (parentNode == null) {
+                Offset.Zero
+            } else {
+                textCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+            }
+
+            extractor.text(font, textNode.value.value ?: Component.empty(), screenOriginX + textOrigin.x.roundToPixels(), screenOriginY + textOrigin.y.roundToPixels(), 0xFFFFFFFF.toInt())
         }
 
         if (DEBUG) {
@@ -173,7 +191,7 @@ class ClientCustomUIScreen(
                 y,
                 node.arranger.width.roundToPixels(),
                 node.arranger.height.roundToPixels(),
-                Color.HSBtoRGB((node.id * 100000 % 1_000_000L) / 1_000_000.0f, 0.8f, 0.8f)
+                Color.HSBtoRGB((node.id * 100000 % 1_000_000L) / 1_000_000.0f, 0.8f, 0.8f) and 0x00FFFFFF or (200 shl 24)
             )
         }
 

@@ -42,22 +42,22 @@ fun SlotInputTest() {
     Row(Modifier.height(3.slots).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Column(Modifier.width(3.slots).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth()) {
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
             }
             Row(Modifier.fillMaxWidth()) {
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
                 Slot(
                     value = { store.stack },
                     onValueChange = { store.updateStack(it) }
                 )
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
             }
             Row(Modifier.fillMaxWidth()) {
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
-                ItemDisplay(stack = ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot())
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
+                ItemDisplay(stack = { ItemStack(Items.STAINED_GLASS_PANE.gray()).snapshot() })
             }
         }
     }

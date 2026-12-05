@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.runtime
 
 import com.wolfyscript.viewportl.ui.Node
+import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.ViewProperties
 import kotlinx.coroutines.CoroutineScope
 import java.util.UUID
@@ -21,6 +22,8 @@ interface View : CoroutineScope {
     val root: Node
 
     val backend: ViewBackend
+
+    val phase: ValuePhase
 
     /**
      * The current active properties of this view, such as dimensions of the viewport, or title.

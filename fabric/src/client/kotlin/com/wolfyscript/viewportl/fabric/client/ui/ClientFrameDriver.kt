@@ -1,10 +1,8 @@
 package com.wolfyscript.viewportl.fabric.client.ui
 
-import com.wolfyscript.viewportl.runtime.CompositionRuntime
 import com.wolfyscript.viewportl.runtime.FrameDriver
 import com.wolfyscript.viewportl.runtime.UIRuntime
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.minecraft.client.gui.components.events.GuiEventListener
 
 /**
  * Drives the runtime's [frame clock][com.wolfyscript.viewportl.runtime.UIRuntime.frameClock]

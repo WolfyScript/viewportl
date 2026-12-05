@@ -3,11 +3,11 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.network.SyncValueTypes
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.ComponentSerialization
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
@@ -33,9 +33,9 @@ interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextMod
         val TYPE: CustomPacketPayload.Type<TextModifier> = CustomPacketPayload.Type(ID)
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextModifier> = StreamCodec.composite(
-            RemoteValueProvider.STREAM_CODEC, { it.value as RemoteValueProvider<Component> },
+            RemoteValueProvider.STREAM_CODEC, { it.value as RemoteValueProvider<*> },
         ) { value ->
-            TextModifierDataImpl(value as RemoteValueProvider<Component>)
+            TextModifierDataImpl(value as ValueProvider<Component>)
         }
     }
 
@@ -54,7 +54,7 @@ class TextModifierDataImpl(
 ) : TextModifier {
 
     override fun create(layoutNode: LayoutNode): TextModifierNode {
-        return TextModifierNodeImpl(value.attach(layoutNode))
+        return TextModifierNodeImpl(value)
     }
 
     override fun update(node: TextModifierNode) {
@@ -63,7 +63,7 @@ class TextModifierDataImpl(
 
     override fun linkAndCreateRemote(layoutNode: LayoutNode): TextModifier {
         // TODO: find a cleaner solution
-        return TextModifierDataImpl((value as Linkable<Component>).createLink(layoutNode, ComponentSerialization.STREAM_CODEC))
+        return TextModifierDataImpl((value as Linkable<Component>).createLink(layoutNode, SyncValueTypes.component.resolveOrThrow()))
     }
 
 }
@@ -73,7 +73,9 @@ class TextModifierNodeImpl(
 ) : TextModifierNode {
 
     override fun onAttach(layoutNode: LayoutNode) {
-
+        if (value is Attachable<*>) {
+            (value as Attachable<*>).attach(layoutNode)
+        }
     }
 
     override fun onDetach() {

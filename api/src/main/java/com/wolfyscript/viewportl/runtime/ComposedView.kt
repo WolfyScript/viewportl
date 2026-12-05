@@ -17,11 +17,11 @@ import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.ui.layout.Constraints
-import com.wolfyscript.viewportl.ui.modifier.ClickableModifier
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
 import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
+import com.wolfyscript.viewportl.ui.modifier.ClickableModifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -66,7 +66,7 @@ class ComposedView(
     override val coroutineContext: CoroutineContext = runtime.coroutineContext + compositionClock + job
 
     // Composition
-    override val root: LayoutNode = LayoutNode(this).apply {
+    override val root: LayoutNode = LayoutNode(this, valueSyncHolder = NodeValueSyncHolder()).apply {
         measurePolicy = MeasurePolicies.root.resolveOrThrow().createTypedMeasurePolicy(RootMeasurePolicy)
     }
     private val recomposer = Recomposer(coroutineContext)
@@ -85,9 +85,7 @@ class ComposedView(
     override var onTextInput: TextInputCallback? = null
     override var onTextInputTabComplete: TextInputTabCompleteCallback? = null
 
-    // Remote sync (views of type CUSTOM are synced to their viewer instead of rendered locally)
-    private var sync: CompositionSync? = null
-    val valueSync: ValueSync = ValueSync(this)
+    val valueSync: ValueProviderSyncIndex = ValueProviderSyncIndex(this)
 
     // Node content change observers (e.g. remote sync)
     private val nodeChangeObservers = mutableListOf<NodeChangeTarget>()
@@ -95,6 +93,10 @@ class ComposedView(
     private var requireLayout = true
     private var requireDraw = true
 
+    override var phase: ValuePhase = ValuePhase.NONE
+        internal set
+    private var drawCounter = 0
+    private var layoutCounter = 0
     private val readStatesOnLayout = mutableSetOf<Any>()
     private val readStatesOnLayoutObserver: (Any) -> Unit = readStatesOnLayout::add
     private val readStatesOnDraw = mutableSetOf<Any>()
@@ -241,6 +243,10 @@ class ComposedView(
                 runtimeClock.withFrameNanos { nanos ->
                     compositionClock.sendFrame(nanos)
 
+                    if (valueSync.requiresSync()) {
+                        valueSync.sendValuesToReceiver(viewer)
+                    }
+
                     if (requireLayout) {
                         layout()
                     }
@@ -268,8 +274,9 @@ class ComposedView(
      *
      * @return The [ObserverHandle] used to remove the registered observer
      */
-    protected fun registerSnapshotApplyObserver(): ObserverHandle {
+    private fun registerSnapshotApplyObserver(): ObserverHandle {
         return Snapshot.registerApplyObserver { changed, _ ->
+            valueSync.onStateChange(changed)
             if (!requireLayout) {
                 var hasRequiredDraw = requireDraw
                 for (state in changed) {
@@ -289,6 +296,27 @@ class ComposedView(
         }
     }
 
+    fun <T : Any> getValueDuringPhase(provider: ValueProvider<T>, phase: ValuePhase): T {
+        if (provider !is SourceValueProvider<T>) {
+            throw IllegalArgumentException("Provider must be of type SourceValueProvider!")
+        }
+
+        val observer = when (phase) {
+            ValuePhase.LAYOUT -> readStatesOnLayoutObserver
+            ValuePhase.RENDER -> readStatesOnDrawObserver
+            else -> null
+        }
+        if (observer == null) {
+            return provider.supplier()
+        }
+
+        val result = Snapshot.observe(readObserver = observer) {
+            provider.supplier()
+        }
+
+        return result
+    }
+
     /**
      * Performs the layout of the composition and observes any accessed states.
      */
@@ -297,12 +325,14 @@ class ComposedView(
 
         readStatesOnLayout.clear()
         Snapshot.observe(readObserver = readStatesOnLayoutObserver) {
+            phase = ValuePhase.LAYOUT
             try {
                 measureAndPlace()
             } catch (e: Exception) {
                 ScafallProvider.get().logger.error("[View@$viewer] Error during layout", e)
                 readStatesOnLayout.clear()
             }
+            phase = ValuePhase.NONE
         }
     }
 
@@ -314,6 +344,7 @@ class ComposedView(
 
         readStatesOnDraw.clear()
         Snapshot.observe(readObserver = readStatesOnDrawObserver) {
+            phase = ValuePhase.RENDER
             try {
                 renderer.render(this, root)
             } catch (e: Exception) {
@@ -322,6 +353,7 @@ class ComposedView(
                     e
                 )
             }
+            phase = ValuePhase.NONE
         }
     }
 

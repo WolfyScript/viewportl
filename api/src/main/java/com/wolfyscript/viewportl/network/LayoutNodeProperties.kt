@@ -18,7 +18,7 @@ class LayoutNodeProperties(
     companion object {
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, LayoutNodeProperties> = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, LayoutNodeProperties::nodeId,
+            ByteBufCodecs.LONG, LayoutNodeProperties::nodeId,
             TypedModifier.STREAM_CODEC.apply(ByteBufCodecs.list()), LayoutNodeProperties::remoteModifiers,
             TypedMeasurePolicy.STREAM_CODEC, LayoutNodeProperties::measurePolicy
         ) { nodeId, remoteModifiers, measurePolicy ->
@@ -38,4 +38,8 @@ fun LayoutNodeProperties.createLayoutNode(view: View): LayoutNode {
     node.modifiers = modifiers
     node.measurePolicy = this.measurePolicy
     return node
+}
+
+fun LayoutNode.toLayoutProperty(): LayoutNodeProperties {
+    return LayoutNodeProperties(id, valueSyncHolder?.remoteSyncModifiers?.toList() ?: emptyList(), measurePolicy)
 }

@@ -21,6 +21,7 @@ package com.wolfyscript.viewportl
 import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.loader.module.Module
+import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.registry.ViewportlRegistries
 import org.jetbrains.annotations.ApiStatus
 

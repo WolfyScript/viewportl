@@ -2,12 +2,14 @@ package com.wolfyscript.viewportl.runtime
 
 import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CompositionClear
+import com.wolfyscript.viewportl.network.CompositionComplete
 import com.wolfyscript.viewportl.network.CompositionInit
 import com.wolfyscript.viewportl.network.CompositionInsertNode
 import com.wolfyscript.viewportl.network.CompositionMoveNodes
 import com.wolfyscript.viewportl.network.CompositionNewNode
 import com.wolfyscript.viewportl.network.CompositionRemoveNodes
 import com.wolfyscript.viewportl.network.CompositionUpdateNode
+import com.wolfyscript.viewportl.network.toLayoutProperty
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.Node
 
@@ -61,7 +63,7 @@ class CompositionSync(
         require(!active) { "Sync is already active" }
         active = true
         view.addNodeChangeObserver(this)
-        ComposePayloadSender.send(view.viewer, CompositionInit(view.runtime.id, view.root))
+        ComposePayloadSender.send(view.viewer, CompositionInit(view.runtime.id, view.root.toLayoutProperty()))
         // The root's content was already delivered with the
         // CompositionInit[com.wolfyscript.viewportl.network.CompositionInit] payload,
         // so it counts as sent: its further content changes are relayed as
@@ -84,7 +86,7 @@ class CompositionSync(
 
     private fun ensureNodeSynced(node: LayoutNode) {
         if (sentNodes.add(node.id)) {
-            ComposePayloadSender.send(view.viewer, CompositionNewNode(view.runtime.id, node))
+            ComposePayloadSender.send(view.viewer, CompositionNewNode(view.runtime.id, node.toLayoutProperty()))
         }
     }
 
@@ -111,7 +113,16 @@ class CompositionSync(
             // The node's content is still delivered together with its first insertion
             return
         }
-        ComposePayloadSender.send(view.viewer, CompositionUpdateNode(view.runtime.id, node))
+        ComposePayloadSender.send(view.viewer, CompositionUpdateNode(view.runtime.id, node.toLayoutProperty()))
+    }
+
+    fun onCompositionBegin() {
+
+    }
+
+    fun onCompositionComplete() {
+        view.valueSync.sendValuesToReceiver(view.viewer)
+        ComposePayloadSender.send(view.viewer, CompositionComplete(view.runtime.id))
     }
 
     /**
@@ -134,7 +145,7 @@ class CompositionSync(
 
     private fun replayNode(node: LayoutNode) {
         if (sentNodes.add(node.id)) {
-            ComposePayloadSender.send(view.viewer, CompositionNewNode(view.runtime.id, node))
+            ComposePayloadSender.send(view.viewer, CompositionNewNode(view.runtime.id, node.toLayoutProperty()))
         }
         val children = node.children.toList()
         for (index in children.indices) {
@@ -143,5 +154,6 @@ class CompositionSync(
             ComposePayloadSender.send(view.viewer, CompositionInsertNode(view.runtime.id, node.id, index, child.id))
         }
     }
+
 
 }

@@ -58,11 +58,11 @@ private fun Home(backstack: SnapshotStateList<NavKey>) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Button(onClick = { backstack.add(Settings) }) {
-            ItemDisplay(stack = btnSettingsStack)
+            ItemDisplay(stack = { btnSettingsStack })
         }
 
         Button(onClick = { backstack.add(About) }) {
-            ItemDisplay(stack = btnAboutStack)
+            ItemDisplay(stack = { btnAboutStack })
         }
     }
 }
@@ -76,11 +76,11 @@ private fun About(backstack: SnapshotStateList<NavKey>) {
 
     Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-            ItemDisplay(stack = iconAboutInfoStack)
+            ItemDisplay(stack = { iconAboutInfoStack })
         }
 
         Button(onClick = { backstack.removeLastOrNull() }) {
-            ItemDisplay(stack = btnBackStack)
+            ItemDisplay(stack = { btnBackStack })
         }
     }
 }
@@ -94,14 +94,14 @@ private fun Settings(backstack: SnapshotStateList<NavKey>) {
 
     Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
-            ItemDisplay(stack = iconSettingsInfoStack)
+            ItemDisplay(stack = { iconSettingsInfoStack })
         }
         Button(
             onClick = {
                 backstack.removeLastOrNull()
             }
         ) {
-            ItemDisplay(stack = btnBackStack)
+            ItemDisplay(stack = { btnBackStack })
         }
     }
 }

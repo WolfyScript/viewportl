@@ -4,6 +4,7 @@ import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
+import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.viewportl
@@ -15,6 +16,8 @@ object ViewportlRegistryTypes {
     val measurePolicies: RegistryReference<MeasurePolicyType<*>> = create("measure_policies")
 
     val modifiers: RegistryReference<ModifierType<*, *>> = create("modifiers")
+
+    val syncValueCodecs: RegistryReference<ValueType<*>> = create("sync_value_types")
 
     /**
      * Creates a new viewportl specific reference to the registry

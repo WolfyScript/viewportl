@@ -1,8 +1,9 @@
 package com.wolfyscript.viewportl.ui
 
-import com.wolfyscript.viewportl.network.FetchValue
+import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
+import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.runtime.View
 import io.netty.buffer.ByteBuf
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
@@ -11,7 +12,7 @@ import java.util.UUID
 
 enum class ValuePhase {
 
-    LAYOUT, RENDER;
+    LAYOUT, RENDER, NONE;
 
     companion object {
         val STREAM_CODEC: StreamCodec<ByteBuf, ValuePhase> = ByteBufCodecs.idMapper(
@@ -25,77 +26,77 @@ interface ValueProvider<T: Any> {
 
     val value: T?
 
-    fun attach(node: LayoutNode) : AttachedValueProvider<T>
-
 }
 
-interface Linkable<T: Any> {
+interface Attachable<T: Any> {
 
-    fun createLink(layoutNode: LayoutNode, codec: StreamCodec<RegistryFriendlyByteBuf, T>) : RemoteValueProvider<T>
-
-}
-
-interface AttachedValueProvider<T: Any> : ValueProvider<T> {
-
-    val id: Int
-    val nodeId: Long
+    fun attach(node: LayoutNode)
 
     fun detach()
 
 }
 
+interface Linkable<T: Any> {
+
+    fun createLink(layoutNode: LayoutNode, valueType: ValueType<T>) : RemoteValueProvider<T>
+
+}
+
 class SourceValueProvider<T: Any>(
     val supplier: () -> T
-) : AttachedValueProvider<T>, Linkable<T> {
-
-    override var id: Int = 0
-    override var nodeId: Long = 0
+) : ValueProvider<T>, Linkable<T> {
 
     override val value: T
         get() = supplier()
 
-    override fun attach(node: LayoutNode): AttachedValueProvider<T> {
-        TODO()
-    }
-
-    override fun createLink(layoutNode: LayoutNode, codec: StreamCodec<RegistryFriendlyByteBuf, T>): RemoteValueProvider<T> {
-        val handle = layoutNode.createLink(this, codec)
-        return RemoteValueProvider(handle.uuid)
-    }
-
-    override fun detach() {
-        TODO("Not yet implemented")
+    override fun createLink(layoutNode: LayoutNode, valueType: ValueType<T>): RemoteValueProvider<T> {
+        val handle = layoutNode.valueSyncHolder?.createLink(layoutNode.view, this, valueType)
+        if (handle != null) {
+            return RemoteValueProvider(handle.uuid, valueType)
+        }
+        throw IllegalStateException("Can't create link from ${layoutNode.view} for $valueType")
     }
 
 }
 
 class RemoteValueProvider<T: Any>(
-    val id: UUID
-) : ValueProvider<T> {
+    val id: UUID,
+    val valueType: ValueType<T>
+) : ValueProvider<T>, Attachable<T> {
 
     companion object {
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, RemoteValueProvider<*>> = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, { it.id }
-        ) { id ->
-            RemoteValueProvider<Any>(id)
+            UUIDUtil.STREAM_CODEC, { it.id },
+            ValueType.STREAM_CODEC, { it.valueType }
+        ) { id, type ->
+            RemoteValueProvider(id, type)
         }
 
     }
+
+    private var view: View? = null
 
     override val value: T? = null
         get() {
             if (field != null) {
                 return field
             }
-            ClientPlayNetworking.send(FetchValue(id, ValuePhase.LAYOUT))
-
-            // TODO: Receive value from server
+            if (view?.phase != ValuePhase.NONE) {
+                val receiver = view
+                if (receiver is ValueSyncReceiver) {
+                    return receiver.getValue(id, valueType)
+                }
+            }
             return null
         }
 
-    override fun attach(node: LayoutNode): AttachedValueProvider<T> {
-        TODO("Not yet implemented")
+    override fun attach(node: LayoutNode) {
+        view = node.view
+    }
+
+    override fun detach() {
+        view = null
     }
 
 }

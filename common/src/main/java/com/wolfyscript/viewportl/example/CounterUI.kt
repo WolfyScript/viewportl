@@ -8,10 +8,7 @@ import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
-import com.wolfyscript.viewportl.foundation.Button
-import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.ItemDisplay
-import com.wolfyscript.viewportl.foundation.Row
+import com.wolfyscript.viewportl.foundation.*
 import com.wolfyscript.viewportl.gui.model.Store
 import com.wolfyscript.viewportl.gui.model.store
 import com.wolfyscript.viewportl.ui.layout.Alignment
@@ -23,6 +20,7 @@ import com.wolfyscript.viewportl.ui.viewProperties
 import com.wolfyscript.viewportl.viewportl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import net.kyori.adventure.text.Component
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -68,28 +66,35 @@ fun Counter() {
             .texture(Key.minecraft("toast/tutorial"))
             .padding(18.dp)
     ) {
-        ItemDisplay(stack = createCounterStack(count))
+        ItemDisplay(stack = { createCounterStack(count) })
+        Text(value = { Component.text("Total Count: $count") })
 
         Row(Modifier.fillMaxHeight().width(4.slots), Arrangement.Center, Alignment.CenterVertically) {
             Column(Modifier.fillMaxHeight(), Arrangement.SpaceBetween) {
                 Button(
                     onClick = { countStore.increment() }
                 ) {
-                    ItemDisplay(stack = ItemStack(Items.CONCRETE.green()).apply {
-                        set(DataComponents.CUSTOM_NAME, "<b>Increment".deser().vanilla())
-                    }.snapshot())
+                    ItemDisplay(stack = {
+                        ItemStack(Items.CONCRETE.green()).apply {
+                            set(DataComponents.CUSTOM_NAME, "<b>Increment".deser().vanilla())
+                        }.snapshot()
+                    })
                 }
                 Button(onClick = { countStore.decrement() }) {
-                    ItemDisplay(stack = ItemStack(Items.CONCRETE.red()).apply {
-                        set(DataComponents.CUSTOM_NAME, "<b>Decrement".deser().vanilla())
-                    }.snapshot())
+                    ItemDisplay(stack = {
+                        ItemStack(Items.CONCRETE.red()).apply {
+                            set(DataComponents.CUSTOM_NAME, "<b>Decrement".deser().vanilla())
+                        }.snapshot()
+                    })
                 }
             }
             if (count != 0) {
                 Button(onClick = { countStore.reset() }) {
-                    ItemDisplay(stack = ItemStack(Items.CONCRETE.cyan()).apply {
-                        set(DataComponents.CUSTOM_NAME, "<b>Reset".deser().vanilla())
-                    }.snapshot())
+                    ItemDisplay(stack = {
+                        ItemStack(Items.CONCRETE.cyan()).apply {
+                            set(DataComponents.CUSTOM_NAME, "<b>Reset".deser().vanilla())
+                        }.snapshot()
+                    })
                 }
             }
         }

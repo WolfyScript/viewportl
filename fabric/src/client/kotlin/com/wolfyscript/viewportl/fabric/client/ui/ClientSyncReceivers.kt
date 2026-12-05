@@ -4,7 +4,9 @@ import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.fabric.ViewportlFabric
 import com.wolfyscript.viewportl.fabric.client.ViewportlClientFabric
 import com.wolfyscript.viewportl.network.CloseCustomUI
+import com.wolfyscript.viewportl.network.CompositionBegin
 import com.wolfyscript.viewportl.network.CompositionClear
+import com.wolfyscript.viewportl.network.CompositionComplete
 import com.wolfyscript.viewportl.network.CompositionInit
 import com.wolfyscript.viewportl.network.CompositionInsertNode
 import com.wolfyscript.viewportl.network.CompositionMoveNodes
@@ -13,6 +15,7 @@ import com.wolfyscript.viewportl.network.CompositionRemoveNodes
 import com.wolfyscript.viewportl.network.CompositionUpdateNode
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
+import com.wolfyscript.viewportl.network.ValueUpdate
 import com.wolfyscript.viewportl.viewportl
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
@@ -59,6 +62,15 @@ object ClientSyncReceivers {
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionViewProperties.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleProperties(payload)
+        }
+        ClientPlayNetworking.registerGlobalReceiver(ValueUpdate.TYPE) { payload, _ ->
+            view(payload.runtimeId)?.handleValueUpdate(payload)
+        }
+        ClientPlayNetworking.registerGlobalReceiver(CompositionComplete.TYPE) { payload, _ ->
+            view(payload.runtimeId)?.handleCompositionComplete()
+        }
+        ClientPlayNetworking.registerGlobalReceiver(CompositionBegin.TYPE) { payload, _ ->
+            view(payload.runtimeId)?.handleCompositionBegin()
         }
 
         ClientPlayNetworking.registerGlobalReceiver(OpenCustomUI.TYPE) { payload, _ ->

@@ -24,12 +24,15 @@ import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
 import com.wolfyscript.scafall.registry.RegistrySimple
 import com.wolfyscript.viewportl.Viewportl
+import com.wolfyscript.viewportl.network.SyncValueTypes.registerValueSyncCodecs
+import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.registry.ViewportlRegistries
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.measurement.registerMeasurePolicies
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.ui.modifier.registerModifierTypes
+import net.minecraft.network.codec.StreamCodec
 
 class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries {
 
@@ -41,6 +44,9 @@ class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries 
         }
         createRegistry(ViewportlRegistryTypes.modifiers) {
             RegistrySimple<ModifierType<*,*>>(it).registerModifierTypes()
+        }
+        createRegistry(ViewportlRegistryTypes.syncValueCodecs) {
+            RegistrySimple<ValueType<*>>(it).registerValueSyncCodecs()
         }
     }
 
