@@ -29,6 +29,21 @@ class CompositeNodeApplier(
         return synchronized(treeLock, block)
     }
 
+    override fun up() {
+        super.up()
+        model.up()
+    }
+
+    override fun down(node: Node) {
+        super.down(node)
+        model.down(node)
+    }
+
+    override fun reuse() {
+        super.reuse()
+        model.reuse()
+    }
+
     override fun onBeginChanges() {
         sync?.onCompositionBegin()
     }
