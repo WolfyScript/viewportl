@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.client.runtime
 
+import com.wolfyscript.viewportl.network.TypedValue
 import com.wolfyscript.viewportl.network.ValueType
 import java.lang.System.currentTimeMillis
 import java.util.UUID
@@ -7,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 interface ValueSyncReceiver {
 
-    fun updateValue(id: UUID, value: Any)
+    fun updateValues(values: Map<UUID, TypedValue<*>>)
 
     fun <T: Any> getValue(id: UUID, type: ValueType<T>): T?
 
@@ -17,8 +18,14 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
 
     private val valuesById = ConcurrentHashMap<UUID, Entry>()
 
-    override fun updateValue(id: UUID, value: Any) {
-        valuesById[id] = Entry(value, currentTimeMillis())
+    override fun updateValues(values: Map<UUID, TypedValue<*>>) {
+        val time = currentTimeMillis()
+
+        valuesById.keys.retainAll(values.keys)
+        for ((id, entry) in values) {
+            valuesById[id] = Entry(entry.value, time)
+        }
+        
     }
 
     override fun <T: Any> getValue(id: UUID, type: ValueType<T>): T? {

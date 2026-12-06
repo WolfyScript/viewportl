@@ -9,7 +9,7 @@ import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.ValueProvider
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.server.level.ServerPlayer
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -45,26 +45,28 @@ class ValueProviderSyncIndex(val view: ComposedView) {
         requiresSync = false
         observedStatesInValues.clear()
         Snapshot.observe(readObserver = readStatesInValuesObserver) {
-            for ((key, entry) in byId) {
-                val value = entry.provider.value
-                if (value != null) {
-                    createTypedValue(entry.type, value)?.let {
-                        ServerPlayNetworking.send(player, ValueUpdate(view.runtime.id, key, it))
+            val values: Map<UUID, TypedValue<*>> = buildMap {
+                for ((key, entry) in byId) {
+                    entry.provider.value?.let { value ->
+                        createTypedValue(entry.type, value)?.let {
+                            put(key, it)
+                        }
                     }
                 }
             }
+            ServerPlayNetworking.send(player, ValueUpdate(view.runtime.id, values))
         }
 
     }
 
-    private fun <T: Any> createTypedValue(type: ValueType<T>, value: Any): TypedValue<T>? {
+    private fun <T : Any> createTypedValue(type: ValueType<T>, value: Any): TypedValue<T>? {
         if (type.clazz.isInstance(value)) {
             return TypedValue(type, type.clazz.cast(value))
         }
         return null
     }
 
-    fun <T: Any> register(provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
+    fun <T : Any> register(provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
         val id = UUID.randomUUID()
         byId[id] = Entry(provider, valueType)
         return Handle(id, this)
@@ -80,9 +82,9 @@ class ValueProviderSyncIndex(val view: ComposedView) {
         return value
     }
 
-    class Entry<T: Any>(
+    class Entry<T : Any>(
         val provider: ValueProvider<T>,
-        val type: ValueType<T>
+        val type: ValueType<T>,
     ) {
         override fun toString(): String {
             return "(provider: $provider, type: $type)"
@@ -91,7 +93,7 @@ class ValueProviderSyncIndex(val view: ComposedView) {
 
     class Handle(
         val uuid: UUID,
-        val sync: ValueProviderSyncIndex
+        val sync: ValueProviderSyncIndex,
     ) {
 
         fun dispose() {
