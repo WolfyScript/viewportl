@@ -41,7 +41,7 @@ fun Slot(
             .requireSize(1.slots)
             .slotInput(canPlace, canTake, onValueChange, value),
         content = {},
-        MeasurePolicies.slot.resolveOrThrow().createTypedMeasurePolicy(SlotMeasurePolicy())
+        MeasurePolicies.slot.resolveOrThrow().createTypedMeasurePolicy(SlotMeasurePolicy.instance)
     )
 }
 
@@ -53,8 +53,9 @@ class SlotMeasurePolicy : MeasurePolicy {
 
     companion object {
 
-        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, SlotMeasurePolicy> =
-            StreamCodec.unit(SlotMeasurePolicy())
+        val instance: SlotMeasurePolicy = SlotMeasurePolicy()
+
+        internal val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, SlotMeasurePolicy> = StreamCodec.unit(instance)
 
     }
 
