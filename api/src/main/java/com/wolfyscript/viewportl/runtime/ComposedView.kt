@@ -385,6 +385,7 @@ class ComposedView(
     override fun close() {
         // No late batch-end hook may reactivate the sync
         backend.onDispose(runtime, this)
+        applyObserverHandle.dispose()
         compositeApplier.sync?.deactivate()
         composition.dispose()
         recomposer.close()
