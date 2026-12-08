@@ -204,7 +204,7 @@ class ClientRemoteView(
     }
 
     fun handleValueUpdate(payload: ValueUpdate) {
-        valueSyncReceiver.updateValues(payload.values)
+        valueSyncReceiver.updateValues(payload.refresh, payload.values)
     }
 
     // -----------------------------------------------------------------

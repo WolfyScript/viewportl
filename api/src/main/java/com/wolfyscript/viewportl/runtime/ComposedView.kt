@@ -233,6 +233,7 @@ class ComposedView(
 
     /**
      * Consumes the frames of the [runtimeClock] and drives the composition, layout and render passes:
+     * - runs every server tick
      * - [compositionClock][compositionClock] receives the frame so that the composition can advance,
      * - a layout pass runs when [requireLayout] is set,
      * - a render pass runs when [requireDraw] is set and a [ServerInventoryViewBackend.renderer] is available.
@@ -244,7 +245,7 @@ class ComposedView(
                     compositionClock.sendFrame(nanos)
 
                     if (valueSync.requiresSync()) {
-                        valueSync.sendValuesToReceiver(viewer)
+                        valueSync.syncValuesWithReceiver(viewer)
                     }
 
                     if (requireLayout) {

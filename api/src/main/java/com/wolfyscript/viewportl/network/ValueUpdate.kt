@@ -15,7 +15,8 @@ import java.util.*
  */
 class ValueUpdate(
     val runtimeId: Long,
-    val values: Map<UUID, TypedValue<*>>,
+    val refresh: Boolean,
+    val values: Map<UUID, TypedSyncValue<*>>,
 ) : CustomPacketPayload {
 
     companion object {
@@ -24,12 +25,13 @@ class ValueUpdate(
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ValueUpdate> = StreamCodec.composite(
             ByteBufCodecs.LONG, ValueUpdate::runtimeId,
+            ByteBufCodecs.BOOL, ValueUpdate::refresh,
             ByteBufCodecs.map(
                 { size -> HashMap(size) },
                 UUIDUtil.STREAM_CODEC,
-                TypedValue.STREAM_CODEC
+                TypedSyncValue.STREAM_CODEC
             ), ValueUpdate::values
-        ) { runtimeId, values -> ValueUpdate(runtimeId, values) }
+        ) { runtimeId, refresh, values -> ValueUpdate(runtimeId, refresh, values) }
 
     }
 
@@ -49,7 +51,7 @@ class ValueType<T : Any>(val codec: StreamCodec<in RegistryFriendlyByteBuf, T>, 
             },
         ) {
             val registry = ViewportlRegistryTypes.syncValueCodecs.resolveOrThrow()
-            registry[it.toKey()] ?: throw IllegalStateException("Can't decode ValueType")
+            registry[it.toKey()] ?: throw IllegalStateException("Can't decode unknown ValueType $it")
         }
     }
 
@@ -59,26 +61,24 @@ class ValueType<T : Any>(val codec: StreamCodec<in RegistryFriendlyByteBuf, T>, 
 
 }
 
-data class TypedValue<T : Any>(val type: ValueType<T>, val value: T) {
+data class TypedSyncValue<T : Any>(val type: ValueType<T>, val value: T) {
 
     companion object {
 
-        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TypedValue<*>> =
-            object : StreamCodec<RegistryFriendlyByteBuf, TypedValue<*>> {
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TypedSyncValue<*>> =
+            object : StreamCodec<RegistryFriendlyByteBuf, TypedSyncValue<*>> {
 
-                override fun encode(output: RegistryFriendlyByteBuf, value: TypedValue<*>) {
+                override fun encode(output: RegistryFriendlyByteBuf, value: TypedSyncValue<*>) {
                     encodeTypedValue(output, value)
                 }
 
-                override fun decode(input: RegistryFriendlyByteBuf): TypedValue<*> {
+                override fun decode(input: RegistryFriendlyByteBuf): TypedSyncValue<*> {
                     val registry = ViewportlRegistryTypes.syncValueCodecs.resolveOrThrow()
                     val typeId = Identifier.STREAM_CODEC.decode(input).toKey()
                     val type = registry[typeId]
                     if (type != null) {
                         val decodedValue = decodeTypedValue(input, type)
-                        if (decodedValue != null) {
-                            return decodedValue
-                        }
+                        return decodedValue
                     }
                     throw IllegalStateException("Can't decode TypedModifier<*,*> without stream codec")
                 }
@@ -86,11 +86,11 @@ data class TypedValue<T : Any>(val type: ValueType<T>, val value: T) {
                 private fun <T : Any> decodeTypedValue(
                     input: RegistryFriendlyByteBuf,
                     type: ValueType<T>,
-                ): TypedValue<T>? {
-                    return TypedValue(type, type.codec.decode(input))
+                ): TypedSyncValue<T> {
+                    return TypedSyncValue(type, type.codec.decode(input))
                 }
 
-                private fun <T : Any> encodeTypedValue(output: RegistryFriendlyByteBuf, typedValue: TypedValue<T>) {
+                private fun <T : Any> encodeTypedValue(output: RegistryFriendlyByteBuf, typedValue: TypedSyncValue<T>) {
                     val registry = ViewportlRegistryTypes.syncValueCodecs.resolveOrThrow()
                     val codecKey = registry.getKey(typedValue.type)
                         ?: throw IllegalStateException("Can't encode TypedValue<*> without stream codec")
