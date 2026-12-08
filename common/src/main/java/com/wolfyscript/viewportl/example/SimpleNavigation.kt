@@ -8,19 +8,12 @@ import com.wolfyscript.scafall.adventure.deser
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
-import com.wolfyscript.viewportl.foundation.Button
-import com.wolfyscript.viewportl.foundation.Column
-import com.wolfyscript.viewportl.foundation.ItemDisplay
-import com.wolfyscript.viewportl.foundation.NavKey
-import com.wolfyscript.viewportl.foundation.NavigationRoot
-import com.wolfyscript.viewportl.foundation.Row
+import com.wolfyscript.viewportl.foundation.*
 import com.wolfyscript.viewportl.ui.layout.Alignment
 import com.wolfyscript.viewportl.ui.layout.Arrangement
+import com.wolfyscript.viewportl.ui.layout.dp
 import com.wolfyscript.viewportl.ui.layout.slots
-import com.wolfyscript.viewportl.ui.modifier.Modifier
-import com.wolfyscript.viewportl.ui.modifier.fillMaxSize
-import com.wolfyscript.viewportl.ui.modifier.fillMaxWidth
-import com.wolfyscript.viewportl.ui.modifier.height
+import com.wolfyscript.viewportl.ui.modifier.*
 import com.wolfyscript.viewportl.ui.viewProperties
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.core.component.DataComponents
@@ -49,11 +42,13 @@ fun SimpleNavigation() {
 private fun Home(backstack: SnapshotStateList<NavKey>) {
     viewProperties(Key.viewportl("home")) {
         title("<b>Home")
-        size(9.slots, 3.slots)
+        size(6.slots, 3.slots)
     }
 
     Row(
-        Modifier.fillMaxWidth().height(3.slots),
+        Modifier.fillMaxSize()
+            .texture(Key.minecraft("toast/tutorial"))
+            .padding(18.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -71,10 +66,17 @@ private fun Home(backstack: SnapshotStateList<NavKey>) {
 private fun About(backstack: SnapshotStateList<NavKey>) {
     viewProperties(Key.viewportl("about")) {
         title("<b>About")
-        size(9.slots, 4.slots)
+        size(5.slots, 9.slots)
     }
 
-    Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .texture(Key.minecraft("advancements/box_obtained"))
+            .padding(18.dp),
+        Arrangement.SpaceBetween,
+        Alignment.CenterHorizontally
+    ) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
             ItemDisplay(stack = { iconAboutInfoStack })
         }
@@ -89,10 +91,17 @@ private fun About(backstack: SnapshotStateList<NavKey>) {
 private fun Settings(backstack: SnapshotStateList<NavKey>) {
     viewProperties(Key.viewportl("settings")) {
         title("<b>Settings")
-        size(9.slots, 6.slots)
+        size(16.slots, 15.slots)
     }
 
-    Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .texture(Key.minecraft("container/inventory/effect_background"))
+            .padding(18.dp),
+        Arrangement.SpaceBetween,
+        Alignment.CenterHorizontally
+    ) {
         Row(Modifier.fillMaxWidth(), Arrangement.Center) {
             ItemDisplay(stack = { iconSettingsInfoStack })
         }
