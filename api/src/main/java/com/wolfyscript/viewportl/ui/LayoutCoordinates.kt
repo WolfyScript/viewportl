@@ -30,7 +30,7 @@ class LayoutCoordinates(
     var position: Offset = position
         internal set
 
-    fun localTo(coordinates: LayoutCoordinates, position: Offset): Offset {
+    fun localTo(coordinates: LayoutCoordinates, position: Offset): Offset? {
         if (coordinates == this) {
             return position
         }
@@ -41,8 +41,8 @@ class LayoutCoordinates(
             accumulated = current.toParentPosition(accumulated)
             current = current.parent
         }
-        ScafallProvider.get().logger.warn("Cannot convert to ${coordinates.hashCode()} $coordinates: not on the ancestor chain of ${this.hashCode()} $this. Returning $accumulated early!")
-        return accumulated
+        // The coordinates are not part of the ancestor chain, which means it is likely part of a node not yet inserted into the root tree
+        return null
     }
 
     fun toParentPosition(

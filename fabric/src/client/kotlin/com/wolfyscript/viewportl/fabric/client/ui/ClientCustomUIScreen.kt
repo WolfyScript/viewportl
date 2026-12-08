@@ -40,7 +40,7 @@ class ClientCustomUIScreen(
 ) : Screen(Component.empty()) {
 
     companion object {
-        const val DEBUG: Boolean = false
+        const val DEBUG: Boolean = true
     }
 
     val runtimeId: Long = view.runtime.id
@@ -57,7 +57,7 @@ class ClientCustomUIScreen(
         val y0 = (height - uiHeight) / 2
 
         // Panel background
-        extractor.fill(x0, y0, x0 + uiWidth, y0 + uiHeight, 0xFF181818.toInt())
+//        extractor.fill(x0, y0, x0 + uiWidth, y0 + uiHeight, 0xFF181818.toInt())
 
         view.withTreeLock {
             view.phase = ValuePhase.RENDER
@@ -124,7 +124,7 @@ class ClientCustomUIScreen(
         val nodeOffset = parentOffset + if (parentNode == null) {
             Offset.Zero
         } else {
-            node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+            node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
         }
 
 
@@ -134,7 +134,7 @@ class ClientCustomUIScreen(
             val texOrigin = parentOffset + if (parentNode == null) {
                 Offset.Zero
             } else {
-                texCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+                texCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
             }
 
             val texX = screenOriginX + texOrigin.x.roundToPixels()
@@ -157,7 +157,7 @@ class ClientCustomUIScreen(
             val itemOrigin = parentOffset + if (parentNode == null) {
                 Offset.Zero
             } else {
-                itemCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+                itemCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
             }
 
             itemDisplayNode.stack.value?.let { stack ->
@@ -175,7 +175,7 @@ class ClientCustomUIScreen(
             val textOrigin = parentOffset + if (parentNode == null) {
                 Offset.Zero
             } else {
-                textCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
+                textCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
             }
 
             extractor.text(font, textNode.value.value ?: Component.empty(), screenOriginX + textOrigin.x.roundToPixels(), screenOriginY + textOrigin.y.roundToPixels(), 0xFFFFFFFF.toInt())
