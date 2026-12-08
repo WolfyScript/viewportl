@@ -60,7 +60,7 @@ class EmptyMeasurePolicyImpl : MeasurePolicy {
 class LayoutNode internal constructor(
     val view: View,
     val id: Long = generateNodeId(),
-    val valueSyncHolder: NodeValueSyncHolder? = null
+    val valueSyncHolder: NodeValueSyncHolder? = NodeValueSyncHolder(),
 ) : Node, ComposeNodeLifecycleCallback {
 
     override var parent: Node? = null
@@ -172,6 +172,7 @@ class LayoutNode internal constructor(
     }
 
     override fun onDeactivate() {
+        valueSyncHolder?.dispose()
     }
 
     override fun onRelease() {

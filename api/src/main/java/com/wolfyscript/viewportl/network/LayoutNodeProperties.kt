@@ -30,7 +30,7 @@ class LayoutNodeProperties(
 }
 
 fun LayoutNodeProperties.createLayoutNode(view: View): LayoutNode {
-    val node = LayoutNode.create(view, nodeId)
+    val node = LayoutNode(view, nodeId, valueSyncHolder = null)
     val modifiers = SimpleModifierStackBuilder()
     this.remoteModifiers.forEach {
         modifiers.push(it)
