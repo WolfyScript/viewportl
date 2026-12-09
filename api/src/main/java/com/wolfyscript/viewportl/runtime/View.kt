@@ -23,8 +23,6 @@ interface View : CoroutineScope {
 
     val backend: ViewBackend
 
-    val phase: ValuePhase
-
     /**
      * The current active properties of this view, such as dimensions of the viewport, or title.
      */

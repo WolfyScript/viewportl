@@ -18,8 +18,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  */
 object CustomUIPayloads {
 
-    private var registered = false
-
     fun registerServerBound(viewportl: Viewportl) {
         // Runs on the logical server before any player can connect
 
@@ -56,9 +54,7 @@ object CustomUIPayloads {
             val view = runtime.views[player.uuid] as? ComposedView
                 ?: return@registerGlobalReceiver
 
-            if (view.phase == ValuePhase.NONE) {
-                view.phase = payload.valuePhase
-            }
+            // TODO: rework system. ignore for now
         }
 
         ServerPlayNetworking.registerGlobalReceiver(ComposePhaseEnd.TYPE) { payload, context ->
@@ -68,7 +64,7 @@ object CustomUIPayloads {
             val view = runtime.views[player.uuid] as? ComposedView
                 ?: return@registerGlobalReceiver
 
-            view.phase = ValuePhase.NONE
+            // TODO: rework system. ignore for now
         }
     }
 

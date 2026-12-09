@@ -60,9 +60,7 @@ class ClientCustomUIScreen(
 //        extractor.fill(x0, y0, x0 + uiWidth, y0 + uiHeight, 0xFF181818.toInt())
 
         view.withTreeLock {
-            view.phase = ValuePhase.RENDER
             drawNode(extractor, null, Offset.Zero, view.root, x0, y0, mouseX, mouseY)
-            view.phase = ValuePhase.NONE
         }
 
         view.properties.title.component?.let { title ->

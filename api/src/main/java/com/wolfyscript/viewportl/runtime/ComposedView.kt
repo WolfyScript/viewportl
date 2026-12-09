@@ -93,8 +93,6 @@ class ComposedView(
     private var requireLayout = true
     private var requireDraw = true
 
-    override var phase: ValuePhase = ValuePhase.NONE
-        internal set
     private var drawCounter = 0
     private var layoutCounter = 0
     private val readStatesOnLayout = mutableSetOf<Any>()
@@ -326,14 +324,12 @@ class ComposedView(
 
         readStatesOnLayout.clear()
         Snapshot.observe(readObserver = readStatesOnLayoutObserver) {
-            phase = ValuePhase.LAYOUT
             try {
                 measureAndPlace()
             } catch (e: Exception) {
                 ScafallProvider.get().logger.error("[View@$viewer] Error during layout", e)
                 readStatesOnLayout.clear()
             }
-            phase = ValuePhase.NONE
         }
     }
 
@@ -345,7 +341,6 @@ class ComposedView(
 
         readStatesOnDraw.clear()
         Snapshot.observe(readObserver = readStatesOnDrawObserver) {
-            phase = ValuePhase.RENDER
             try {
                 renderer.render(this, root)
             } catch (e: Exception) {
@@ -354,7 +349,6 @@ class ComposedView(
                     e
                 )
             }
-            phase = ValuePhase.NONE
         }
     }
 

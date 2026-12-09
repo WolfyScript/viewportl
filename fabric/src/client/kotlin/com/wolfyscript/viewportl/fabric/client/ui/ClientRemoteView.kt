@@ -48,9 +48,6 @@ class ClientRemoteView(
 
     override var root: LayoutNode = LayoutNode.create(this)
 
-    override var phase: ValuePhase = ValuePhase.LAYOUT
-        internal set
-
     private val nodes = ConcurrentHashMap<Long, LayoutNode>()
 
     private val treeLock = Any()
@@ -225,13 +222,11 @@ class ClientRemoteView(
                     if (ready && requireLayout) {
                         synchronized(treeLock) {
                             requireLayout = false
-                            phase = ValuePhase.LAYOUT
                             try {
                                 measureAndPlace()
                             } catch (e: Exception) {
                                 ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
                             }
-                            phase = ValuePhase.RENDER
                         }
                     }
                 }

@@ -82,13 +82,7 @@ class RemoteValueProvider<T: Any>(
             if (field != null) {
                 return field
             }
-            if (view?.phase != ValuePhase.NONE) {
-                val receiver = view
-                if (receiver is ValueSyncReceiver) {
-                    return receiver.getValue(id, valueType)
-                }
-            }
-            return null
+            return (view as? ValueSyncReceiver)?.getValue(id, valueType)
         }
 
     override fun attach(node: LayoutNode) {
