@@ -52,7 +52,9 @@ class SourceValueProvider<T: Any>(
     override fun createLink(layoutNode: LayoutNode, valueType: ValueType<T>): RemoteValueProvider<T> {
         val handle = layoutNode.valueSyncHolder?.createLink(layoutNode.view, this, valueType)
         if (handle != null) {
-            return RemoteValueProvider(handle.uuid, valueType)
+            // The value type does not travel on the wire: the client re-declares the codec for this uuid
+            // at attach time (see SyncSlot), so only the uuid is needed here.
+            return RemoteValueProvider(handle.uuid)
         }
         throw IllegalStateException("Can't create link from ${layoutNode.view} for $valueType")
     }
@@ -61,28 +63,28 @@ class SourceValueProvider<T: Any>(
 
 class RemoteValueProvider<T: Any>(
     val id: UUID,
-    val valueType: ValueType<T>
 ) : ValueProvider<T>, Attachable<T> {
 
     companion object {
 
+        /**
+         * Wire codec: uuid only. The value's [net.minecraft.network.codec.StreamCodec] is not sent;
+         * the client associates it with the uuid when the owning modifier attaches.
+         */
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, RemoteValueProvider<*>> = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, { it.id },
-            ValueType.STREAM_CODEC, { it.valueType }
-        ) { id, type ->
-            RemoteValueProvider(id, type)
+        ) { id ->
+            RemoteValueProvider<Any>(id)
         }
 
     }
 
     private var view: View? = null
 
-    override val value: T? = null
+    override val value: T?
         get() {
-            if (field != null) {
-                return field
-            }
-            return (view as? ValueSyncReceiver)?.getValue(id, valueType)
+            // The receiver decodes the value lazily with the codec registered for this uuid.
+            return (view as? ValueSyncReceiver)?.getValue(id)
         }
 
     override fun attach(node: LayoutNode) {

@@ -2,12 +2,12 @@ package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
-import com.wolfyscript.viewportl.network.SyncValueTypes
+import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.ui.Attachable
 import com.wolfyscript.viewportl.ui.LayoutNode
-import com.wolfyscript.viewportl.ui.Linkable
 import com.wolfyscript.viewportl.ui.RemoteValueProvider
 import com.wolfyscript.viewportl.ui.SourceValueProvider
+import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -48,6 +48,9 @@ interface ItemDisplayModifierNode : ModifierNode {
 
 }
 
+private fun itemStackSlot(provider: ValueProvider<ItemStack>): SyncSlot<ItemStack> =
+    SyncSlot(provider, ItemStack.STREAM_CODEC, ItemStack::class.java)
+
 class ItemDisplayModifierDataImpl(
     override val stack: ValueProvider<ItemStack>
 ) : ItemDisplayModifier {
@@ -62,7 +65,7 @@ class ItemDisplayModifierDataImpl(
     }
 
     override fun linkAndCreateRemote(layoutNode: LayoutNode): ItemDisplayModifier {
-        return ItemDisplayModifierDataImpl((stack as Linkable<ItemStack>).createLink(layoutNode, SyncValueTypes.itemStack.resolveOrThrow()))
+        return ItemDisplayModifierDataImpl(itemStackSlot(stack).link(layoutNode))
     }
 
 }
@@ -74,9 +77,9 @@ class ItemDisplayModifierNodeImpl(
     override val drawerKey: Key = ClientDrawerKeys.itemDisplay
 
     override fun onAttach(layoutNode: LayoutNode) {
-        if (stack is Attachable<*>) {
-            (stack as Attachable<*>).attach(layoutNode)
-        }
+        val receiver = layoutNode.view as? ValueSyncReceiver ?: return
+        (stack as? Attachable<*>)?.attach(layoutNode)
+        itemStackSlot(stack).register(receiver)
     }
 
     override fun onDetach() {

@@ -3,12 +3,13 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
-import com.wolfyscript.viewportl.network.SyncValueTypes
+import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.viewportl
 import io.netty.buffer.ByteBuf
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.ComponentSerialization
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -170,14 +171,19 @@ class TextModifierDataImpl(
     }
 
     override fun linkAndCreateRemote(layoutNode: LayoutNode): TextModifier {
-        // TODO: find a cleaner solution
         return TextModifierDataImpl(
-            (scale as Linkable<TextScale>).createLink(layoutNode, SyncValueTypes.textScale.resolveOrThrow()),
-            (value as Linkable<Component>).createLink(layoutNode, SyncValueTypes.component.resolveOrThrow())
+            textScaleSlot(scale).link(layoutNode),
+            textValueSlot(value).link(layoutNode),
         )
     }
 
 }
+
+private fun textScaleSlot(provider: ValueProvider<TextScale>): SyncSlot<TextScale> =
+    SyncSlot(provider, TextScale.STREAM_CODEC, TextScale::class.java)
+
+private fun textValueSlot(provider: ValueProvider<Component>): SyncSlot<Component> =
+    SyncSlot(provider, ComponentSerialization.STREAM_CODEC, Component::class.java)
 
 class TextModifierNodeImpl(
     override var scale: ValueProvider<TextScale>,
@@ -187,8 +193,11 @@ class TextModifierNodeImpl(
     override val drawerKey: Key = ClientDrawerKeys.text
 
     override fun onAttach(layoutNode: LayoutNode) {
-        (value as? Attachable<*>)?.attach(layoutNode)
+        val receiver = layoutNode.view as? ValueSyncReceiver ?: return
         (scale as? Attachable<*>)?.attach(layoutNode)
+        (value as? Attachable<*>)?.attach(layoutNode)
+        textScaleSlot(scale).register(receiver)
+        textValueSlot(value).register(receiver)
     }
 
     override fun onDetach() {

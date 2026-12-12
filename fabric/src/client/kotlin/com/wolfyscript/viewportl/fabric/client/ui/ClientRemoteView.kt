@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
+import net.minecraft.client.Minecraft
+import net.minecraft.core.RegistryAccess
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
@@ -43,7 +45,12 @@ class ClientRemoteView(
     override val runtime: UIRuntime,
     override val viewer: UUID,
     override val backend: ClientRemoteViewBackend,
-    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver()
+    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver(
+        // Codecs that need registry access (e.g. some item components) decode against the client's
+        // registry access; fall back to an empty one only if no connection is available (unreachable
+        // while receiving value payloads).
+        Minecraft.getInstance().connection?.registryAccess() ?: RegistryAccess.EMPTY
+    )
 ) : View, CoroutineScope, ValueSyncReceiver by valueSyncReceiver {
 
     override var root: LayoutNode = LayoutNode.create(this)
@@ -81,6 +88,8 @@ class ClientRemoteView(
      * Replaces the whole composition with a new root node.
      */
     fun handleInit(nodeProps: LayoutNodeProperties) {
+        // Start clean: drop codecs/values from any previous composition before the new tree is built.
+        valueSyncReceiver.clear()
         synchronized(treeLock) {
             nodes.clear()
             root.clearChildren()
@@ -179,6 +188,8 @@ class ClientRemoteView(
      * Clears the whole composition.
      */
     fun handleClear() {
+        // Evict codecs + cached values so a reopened composition starts clean.
+        valueSyncReceiver.clear()
         synchronized(treeLock) {
             nodes.clear()
             root.clearChildren()

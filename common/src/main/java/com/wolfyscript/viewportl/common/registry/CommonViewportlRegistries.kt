@@ -24,8 +24,6 @@ import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
 import com.wolfyscript.scafall.registry.RegistrySimple
 import com.wolfyscript.viewportl.Viewportl
-import com.wolfyscript.viewportl.network.SyncValueTypes.registerValueSyncCodecs
-import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.registry.ViewportlRegistries
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
@@ -44,9 +42,6 @@ class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries 
         }
         createRegistry(ViewportlRegistryTypes.modifiers) {
             RegistrySimple<ModifierType<*,*>>(it).registerModifierTypes()
-        }
-        createRegistry(ViewportlRegistryTypes.syncValueCodecs) {
-            RegistrySimple<ValueType<*>>(it).registerValueSyncCodecs()
         }
         // The client drawers are registered by the client module (e.g. fabric), so this
         // registry starts out empty here.
