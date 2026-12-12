@@ -30,7 +30,7 @@ class LayoutCoordinates(
     var position: Offset = position
         internal set
 
-    fun localTo(coordinates: LayoutCoordinates, position: Offset): Offset? {
+    fun localTo(coordinates: LayoutCoordinates, position: Offset): Offset {
         if (coordinates == this) {
             return position
         }
@@ -41,8 +41,7 @@ class LayoutCoordinates(
             accumulated = current.toParentPosition(accumulated)
             current = current.parent
         }
-        // The coordinates are not part of the ancestor chain, which means it is likely part of a node not yet inserted into the root tree
-        return null
+        return accumulated
     }
 
     fun toParentPosition(
@@ -64,15 +63,16 @@ class LayoutCoordinates(
             currentParent = currentParent.parent
             count++
         }
-        return "\n" + toString(count)
-    }
-
-    fun toString(indent: Int): String {
         return buildString {
-            if (parent != null) {
-                append(parent?.toString(indent - 1))
+            append("${width}x${height} at (${position.x}, ${position.y})")
+            if (count > 0) {
+                if (count > 1) {
+                    append(" ...${count - 1}... in ")
+                } else {
+                    append(" in ")
+                }
+                append(currentParent.toString())
             }
-            appendLine("  ".repeat(indent) + "${width}x${height} at (${position.x}, ${position.y})")
         }
     }
 

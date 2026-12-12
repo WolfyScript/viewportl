@@ -6,25 +6,128 @@ import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.network.SyncValueTypes
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.viewportl
+import io.netty.buffer.ByteBuf
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
+import org.jetbrains.annotations.Range
 
-fun ModifierStackBuilder.text(value: () -> net.kyori.adventure.text.Component): ModifierStackBuilder {
-    return this.textVanilla { value().vanilla() }
+fun ModifierStackBuilder.text(
+    scale: () -> TextScale = { TextScale.Auto },
+    value: () -> net.kyori.adventure.text.Component,
+): ModifierStackBuilder {
+    return this.textVanilla(scale) { value().vanilla() }
 }
 
-fun ModifierStackBuilder.textVanilla(value: () -> Component): ModifierStackBuilder {
+fun ModifierStackBuilder.textVanilla(scale: () -> TextScale = { TextScale.Auto }, value: () -> Component): ModifierStackBuilder {
     return push(
         ModifierTypes.text.resolveOrThrow()
-            .createTypedModifier(TextModifierDataImpl(SourceValueProvider(value)))
+            .createTypedModifier(TextModifierDataImpl(SourceValueProvider(scale), SourceValueProvider(value)))
     )
+}
+
+interface TextScale {
+
+    fun calculateScale(guiScale: Int, fontLineHeight: Int, enforceUnicode: Boolean): Float
+
+    fun ensureUnicodeScale(enforceUnicode: Boolean, size: Int): Int = if (enforceUnicode && size % 2 != 0) {
+        size + 1
+    } else {
+        size
+    }
+
+    companion object {
+
+        val STREAM_CODEC: StreamCodec<ByteBuf, TextScale> = StreamCodec.of({ output, value ->
+            when (value) {
+                is Named -> {
+                    output.writeInt(0)
+                    TextSize.STREAM_CODEC.encode(output, value.size)
+                }
+
+                is Custom -> {
+                    output.writeInt(1)
+                    output.writeInt(value.size)
+                }
+
+                is Auto -> {
+                    output.writeInt(2)
+                }
+
+                else -> throw IllegalArgumentException("Unsupported text scale type: ${value.javaClass.name}")
+            }
+        }, { input ->
+            when (val id = input.readInt()) {
+                0 -> Named(TextSize.STREAM_CODEC.decode(input))
+                1 -> Custom(input.readInt())
+                2 -> Auto
+                else -> throw IllegalStateException("Unexpected TextScale id: $id")
+            }
+        })
+
+    }
+
+    /**
+     *
+     */
+    class Named(val size: TextSize) : TextScale {
+
+        override fun calculateScale(guiScale: Int, fontLineHeight: Int, enforceUnicode: Boolean): Float {
+            return size.ratio / guiScale
+        }
+
+    }
+
+    /**
+     *
+     */
+    class Custom(val size: @Range(from = 1, to = Int.MAX_VALUE.toLong()) Int) : TextScale {
+
+        override fun calculateScale(guiScale: Int, fontLineHeight: Int, enforceUnicode: Boolean): Float {
+            return ensureUnicodeScale(enforceUnicode, size.coerceAtLeast(1)).toFloat() / guiScale
+        }
+
+    }
+
+    /**
+     * Uses the current GUI size for the text
+     */
+    object Auto : TextScale {
+
+        override fun calculateScale(guiScale: Int, fontLineHeight: Int, enforceUnicode: Boolean): Float = ensureUnicodeScale(enforceUnicode, 1).toFloat()
+
+    }
+
+}
+
+/**
+ * Pre-defined text sizes named after their visual appearance.
+ * The [ratio] is similar to the vanilla GUI scale: It defines the factor with which one font pixel is scaled up to pixels on screen.
+ * A ratio of [XS] means no scaling, while a ratio of [XXXL] means one font pixel is scaled up to 7 pixel on screen.
+ */
+enum class TextSize(val ratio: Float) {
+    XS(1f),
+    SM(2f),
+    Base(3f),
+    LG(4f),
+    XL(5f),
+    XXL(6f),
+    XXXL(7f);
+
+    companion object {
+
+        val STREAM_CODEC: StreamCodec<ByteBuf, TextSize> = ByteBufCodecs.idMapper({ TextSize.entries[it] }, { it.ordinal })
+
+    }
+
 }
 
 interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextModifier>, CustomPacketPayload {
 
+    val scale: ValueProvider<TextScale>
     val value: ValueProvider<Component>
 
     companion object {
@@ -33,9 +136,10 @@ interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextMod
         val TYPE: CustomPacketPayload.Type<TextModifier> = CustomPacketPayload.Type(ID)
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextModifier> = StreamCodec.composite(
+            RemoteValueProvider.STREAM_CODEC, { it.scale as RemoteValueProvider<*> },
             RemoteValueProvider.STREAM_CODEC, { it.value as RemoteValueProvider<*> },
-        ) { value ->
-            TextModifierDataImpl(value as ValueProvider<Component>)
+        ) { size, value ->
+            TextModifierDataImpl(size as ValueProvider<TextScale>, value as ValueProvider<Component>)
         }
     }
 
@@ -45,37 +149,46 @@ interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextMod
 
 interface TextModifierNode : ModifierNode {
 
+    var scale: ValueProvider<TextScale>
+
     var value: ValueProvider<Component>
 
 }
 
 class TextModifierDataImpl(
+    override val scale: ValueProvider<TextScale>,
     override val value: ValueProvider<Component>,
 ) : TextModifier {
 
     override fun create(layoutNode: LayoutNode): TextModifierNode {
-        return TextModifierNodeImpl(value)
+        return TextModifierNodeImpl(scale, value)
     }
 
     override fun update(node: TextModifierNode) {
         node.value = value
+        node.scale = scale
     }
 
     override fun linkAndCreateRemote(layoutNode: LayoutNode): TextModifier {
         // TODO: find a cleaner solution
-        return TextModifierDataImpl((value as Linkable<Component>).createLink(layoutNode, SyncValueTypes.component.resolveOrThrow()))
+        return TextModifierDataImpl(
+            (scale as Linkable<TextScale>).createLink(layoutNode, SyncValueTypes.textScale.resolveOrThrow()),
+            (value as Linkable<Component>).createLink(layoutNode, SyncValueTypes.component.resolveOrThrow())
+        )
     }
 
 }
 
 class TextModifierNodeImpl(
+    override var scale: ValueProvider<TextScale>,
     override var value: ValueProvider<Component>,
-) : TextModifierNode {
+) : TextModifierNode, ClientDrawModifierNode {
+
+    override val drawerKey: Key = ClientDrawerKeys.text
 
     override fun onAttach(layoutNode: LayoutNode) {
-        if (value is Attachable<*>) {
-            (value as Attachable<*>).attach(layoutNode)
-        }
+        (value as? Attachable<*>)?.attach(layoutNode)
+        (scale as? Attachable<*>)?.attach(layoutNode)
     }
 
     override fun onDetach() {

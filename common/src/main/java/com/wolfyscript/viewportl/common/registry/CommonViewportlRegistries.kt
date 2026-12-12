@@ -30,9 +30,9 @@ import com.wolfyscript.viewportl.registry.ViewportlRegistries
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.measurement.registerMeasurePolicies
+import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.ui.modifier.registerModifierTypes
-import net.minecraft.network.codec.StreamCodec
 
 class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries {
 
@@ -47,6 +47,11 @@ class CommonViewportlRegistries(val viewportl: Viewportl) : ViewportlRegistries 
         }
         createRegistry(ViewportlRegistryTypes.syncValueCodecs) {
             RegistrySimple<ValueType<*>>(it).registerValueSyncCodecs()
+        }
+        // The client drawers are registered by the client module (e.g. fabric), so this
+        // registry starts out empty here.
+        createRegistry(ViewportlRegistryTypes.clientDrawers) {
+            RegistrySimple<ClientDrawerType<*, *>>(it)
         }
     }
 

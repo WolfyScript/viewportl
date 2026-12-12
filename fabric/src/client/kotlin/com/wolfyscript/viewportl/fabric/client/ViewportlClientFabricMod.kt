@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.fabric.client
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.fabric.ViewportlFabric
+import com.wolfyscript.viewportl.fabric.client.ui.ClientDrawers
 import com.wolfyscript.viewportl.fabric.client.ui.ClientSyncReceivers
 import com.wolfyscript.viewportl.network.CustomUIPayloads
 import com.wolfyscript.viewportl.viewportl
@@ -18,6 +19,7 @@ class ViewportlClientFabricMod : ClientModInitializer {
             ScafallProvider.whenReady { scafall ->
                 scafall.onClientAvailable {
                     (scafall.viewportl as ViewportlFabric).initClient(ViewportlClientFabric(mcClient))
+                    ClientDrawers.registerAll()
                 }
             }
         }

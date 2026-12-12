@@ -6,6 +6,7 @@ import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
+import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
 import com.wolfyscript.viewportl.viewportl
 
@@ -18,6 +19,8 @@ object ViewportlRegistryTypes {
     val modifiers: RegistryReference<ModifierType<*, *>> = create("modifiers")
 
     val syncValueCodecs: RegistryReference<ValueType<*>> = create("sync_value_types")
+
+    val clientDrawers: RegistryReference<ClientDrawerType<*, *>> = create("client_drawers")
 
     /**
      * Creates a new viewportl specific reference to the registry

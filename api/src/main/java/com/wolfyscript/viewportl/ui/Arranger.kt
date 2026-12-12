@@ -18,6 +18,9 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
     override var outerPosition: Offset = Offset.Zero
     private var sizeOffset: Offset = Offset.Zero
 
+    override var absoluteOffset: Offset = Offset.Zero
+        internal set
+
     /**
      * The inner measurements of the [LayoutNode]
      */

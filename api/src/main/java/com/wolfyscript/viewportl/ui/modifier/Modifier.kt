@@ -102,6 +102,15 @@ interface ModifierStack {
     fun getClosestCoordinateSystemFor(modifier: ModifierNode): LayoutCoordinates?
 
     /**
+     * The pre-calculated viewport-space bounds of the given [modifier], as calculated by
+     * the draw-preparation pass (see `prepareDrawTree`).
+     *
+     * Returns `null` if the bounds have not been calculated (yet), e.g. after a structural
+     * modifier change and before the next layout pass.
+     */
+    fun getDrawBoundsFor(modifier: ModifierNode): DrawBounds?
+
+    /**
      * The outer coordinate system visible to the parent [com.wolfyscript.viewportl.ui.Node]
      */
     val outerCoordinateSystem: LayoutCoordinates?

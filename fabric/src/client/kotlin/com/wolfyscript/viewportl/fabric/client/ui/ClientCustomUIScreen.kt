@@ -4,20 +4,17 @@ import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.viewportl.network.CustomUIClose
 import com.wolfyscript.viewportl.network.InvokeInteraction
 import com.wolfyscript.viewportl.ui.LayoutNode
-import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.findTopmostClickable
 import com.wolfyscript.viewportl.ui.layout.Dp
-import com.wolfyscript.viewportl.ui.layout.Offset
+import com.wolfyscript.viewportl.ui.modifier.ClientDrawModifierNode
+import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.ClickableModifierNode
-import com.wolfyscript.viewportl.ui.modifier.ItemDisplayModifierNode
-import com.wolfyscript.viewportl.ui.modifier.TextModifierNode
-import com.wolfyscript.viewportl.ui.modifier.TextureModifierNode
+import com.wolfyscript.viewportl.ui.modifier.ModifierNode
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -27,10 +24,11 @@ import kotlin.math.roundToInt
 /**
  * The client screen for a synced custom UI.
  *
- * It draws the laid-out node tree of the [view] (one textured quad per node that
- * carries a [TextureModifierNode], with the focused texture while hovered) and
- * hit-tests mouse clicks with [findTopmostClickable], reporting the clicked node
- * and clickable index to the server via [InvokeInteraction].
+ * It draws the laid-out node tree of the [view]: every [ClientDrawModifierNode] in a node's
+ * modifier stack is drawn by the client-side [ClientDrawerType] registered under its key
+ * (see [ClientDrawers]), into the bounds pre-calculated by the draw-preparation pass.
+ * Hit-tests mouse clicks with [findTopmostClickable], reporting the
+ * clicked node and clickable index to the server via [InvokeInteraction].
  *
  * The tree is read through [ClientRemoteView.withTreeLock], serialized against the
  * payload application and the layout pass.
@@ -41,6 +39,22 @@ class ClientCustomUIScreen(
 
     companion object {
         const val DEBUG: Boolean = true
+
+        // Bright, distinguishable colours used to outline the pre-calculated draw bounds of
+        // the drawable modifiers (cycled by the modifier's index within its node).
+        private val DEBUG_DRAW_COLORS = intArrayOf(
+            0xFFFF5555.toInt(),
+            0xFF55FF55.toInt(),
+            0xFF5599FF.toInt(),
+            0xFFFFFF55.toInt(),
+            0xFFFF55FF.toInt(),
+            0xFF55FFFF.toInt(),
+        )
+
+        private fun debugColor(index: Int): Int {
+            val color = DEBUG_DRAW_COLORS[index % DEBUG_DRAW_COLORS.size]
+            return color and 0x00FFFFFF or (200 shl 24)
+        }
     }
 
     val runtimeId: Long = view.runtime.id
@@ -60,7 +74,8 @@ class ClientCustomUIScreen(
 //        extractor.fill(x0, y0, x0 + uiWidth, y0 + uiHeight, 0xFF181818.toInt())
 
         view.withTreeLock {
-            drawNode(extractor, null, Offset.Zero, view.root, x0, y0, mouseX, mouseY)
+            val context = ClientDrawContext(minecraft, extractor, font, x0, y0, mouseX, mouseY)
+            drawNode(view.root, context)
         }
 
         view.properties.title.component?.let { title ->
@@ -109,82 +124,46 @@ class ClientCustomUIScreen(
     // Drawing
     // -----------------------------------------------------------------
 
-    private fun drawNode(
-        extractor: GuiGraphicsExtractor,
-        parentNode: LayoutNode?,
-        parentOffset: Offset,
-        node: LayoutNode,
-        screenOriginX: Int,
-        screenOriginY: Int,
-        mouseX: Int,
-        mouseY: Int,
-    ) {
-        val nodeOffset = parentOffset + if (parentNode == null) {
-            Offset.Zero
-        } else {
-            node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
-        }
+    /**
+     * Draws the given node and its children (painter's algorithm), drawing every
+     * [ClientDrawModifierNode] in the node's modifier stack with its registered drawer
+     * and the bounds pre-calculated by the draw-preparation pass.
+     */
+    private fun drawNode(node: LayoutNode, context: ClientDrawContext) {
+        val modifierStack = node.modifierStack
+        for ((index, modifier) in modifierStack.modifiers.withIndex()) {
+            if (modifier !is ClientDrawModifierNode) continue
 
+            // Skip modifiers whose bounds have not been pre-calculated (yet), e.g. after
+            // a structural modifier change and before the next layout pass.
+            val bounds = modifierStack.getDrawBoundsFor(modifier) ?: continue
 
-        val textureNode = node.modifierStack.modifiers.filterIsInstance<TextureModifierNode>().lastOrNull()
-        if (textureNode != null) {
-            val texCoords = node.modifierStack.getClosestCoordinateSystemFor(textureNode) ?: node.arranger.innerCoordinateSystem
-            val texOrigin = parentOffset + if (parentNode == null) {
-                Offset.Zero
-            } else {
-                texCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
+            val drawer = ClientDrawers.drawerFor(modifier.drawerKey)
+            if (drawer != null) {
+                // The drawer is registered under the modifier's own drawerKey, so the type
+                // parameters are guaranteed to match.
+                @Suppress("UNCHECKED_CAST")
+                (drawer as ClientDrawerType<ClientDrawContext, ModifierNode>).draw(modifier, context, bounds)
             }
 
-            val texX = screenOriginX + texOrigin.x.roundToPixels()
-            val texY = screenOriginY + texOrigin.y.roundToPixels()
-            val w = texCoords.width.roundToPixels()
-            val h = texCoords.height.roundToPixels()
-
-            val hovered =
-                extractor.containsPointInScissor(
-                    mouseX,
-                    mouseY
-                ) && mouseX in texX until texX + w && mouseY in texY until texY + h
-            val location = (if (hovered) textureNode.focused else textureNode.enabled).toMc()
-            extractor.blitSprite(RenderPipelines.GUI_TEXTURED, location, texX, texY, w, h, 0xFFFFFFFF.toInt())
-        }
-
-        val itemDisplayNode = node.modifierStack.modifiers.filterIsInstance<ItemDisplayModifierNode>().lastOrNull()
-        if (itemDisplayNode != null) {
-            val itemCoords = node.modifierStack.getClosestCoordinateSystemFor(itemDisplayNode) ?: node.arranger.innerCoordinateSystem
-            val itemOrigin = parentOffset + if (parentNode == null) {
-                Offset.Zero
-            } else {
-                itemCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
-            }
-
-            itemDisplayNode.stack.value?.let { stack ->
-                extractor.item(
-                    stack,
-                    screenOriginX + itemOrigin.x.roundToPixels(),
-                    screenOriginY + itemOrigin.y.roundToPixels(),
+            if (Minecraft.getInstance().debugOverlay.showDebugScreen()) {
+                // Debug rendering of the pre-calculated draw bounds of this modifier
+                context.extractor.outline(
+                    context.screenX(bounds),
+                    context.screenY(bounds),
+                    context.width(bounds),
+                    context.height(bounds),
+                    debugColor(index),
                 )
             }
         }
 
-        val textNode = node.modifierStack.modifiers.filterIsInstance<TextModifierNode>().lastOrNull()
-        if (textNode != null) {
-            val textCoords = node.modifierStack.getClosestCoordinateSystemFor(textNode) ?: node.arranger.innerCoordinateSystem
-            val textOrigin = parentOffset + if (parentNode == null) {
-                Offset.Zero
-            } else {
-                textCoords.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return
-            }
+        if (Minecraft.getInstance().debugOverlay.showDebugScreen())  {
+            // Debug rendering of the node's own bounds
+            val x: Int = context.originX + node.arranger.absoluteOffset.x.roundToPixels()
+            val y: Int = context.originY + node.arranger.absoluteOffset.y.roundToPixels()
 
-            extractor.text(font, textNode.value.value ?: Component.empty(), screenOriginX + textOrigin.x.roundToPixels(), screenOriginY + textOrigin.y.roundToPixels(), 0xFFFFFFFF.toInt())
-        }
-
-        if (DEBUG) {
-            val x: Int = screenOriginX + nodeOffset.x.roundToPixels()
-            val y: Int = screenOriginY + nodeOffset.y.roundToPixels()
-
-            // Debug rendering that renders an outline for each node without texture
-            extractor.outline(
+            context.extractor.outline(
                 x,
                 y,
                 node.arranger.width.roundToPixels(),
@@ -195,7 +174,7 @@ class ClientCustomUIScreen(
 
         node.forEachChild { child ->
             if (child is LayoutNode) {
-                drawNode(extractor, node, nodeOffset, child, screenOriginX, screenOriginY, mouseX, mouseY)
+                drawNode(child, context)
             }
         }
     }

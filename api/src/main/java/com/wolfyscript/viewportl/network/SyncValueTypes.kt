@@ -6,6 +6,7 @@ import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.scafall.registry.referenced
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
+import com.wolfyscript.viewportl.ui.modifier.TextScale
 import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
@@ -23,6 +24,7 @@ object SyncValueTypes {
     val string = create<ValueType<String>>("string")
     val component = create<ValueType<Component>>("component")
     val itemStack = create<ValueType<ItemStack>>("item_stack")
+    val textScale = create<ValueType<TextScale>>("text_scale")
 
     private inline fun <reified T: ValueType<*>> create(key: String) : ValueReference<ValueType<*>, T> {
         return ViewportlRegistryTypes.syncValueCodecs.key.referenced<ValueType<*>, T>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }
@@ -39,6 +41,8 @@ object SyncValueTypes {
 
         register(component.key.key, ValueType(ComponentSerialization.STREAM_CODEC, Component::class.java))
         register(itemStack.key.key, ValueType(ItemStack.STREAM_CODEC, ItemStack::class.java))
+
+        register(textScale.key.key, ValueType(TextScale.STREAM_CODEC, TextScale::class.java))
         return this
     }
 

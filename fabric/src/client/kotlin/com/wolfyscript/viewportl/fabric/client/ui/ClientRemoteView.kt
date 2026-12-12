@@ -14,8 +14,8 @@ import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
-import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.ViewProperties
+import com.wolfyscript.viewportl.ui.prepareDrawTree
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import kotlinx.coroutines.CoroutineScope
@@ -236,12 +236,14 @@ class ClientRemoteView(
 
     /**
      * Measures the root node and places it. This recursively measures and then
-     * places all the child nodes.
+     * places all the child nodes. Afterwards the draw-preparation pass caches the
+     * viewport-space geometry used by the client screen for drawing.
      */
     private fun measureAndPlace() {
         val rootConstraints = Constraints(Dp.Zero, properties.dimensions.width, Dp.Zero, properties.dimensions.height)
         root.arranger.remeasure(rootConstraints)
         root.arranger.placeNoOffset(Dp.Zero, Dp.Zero)
+        prepareDrawTree(root)
     }
 
     /**

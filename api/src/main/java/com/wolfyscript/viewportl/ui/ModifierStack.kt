@@ -49,6 +49,12 @@ class ModifierStackImpl() : ModifierStack {
     private var layoutCoordinates: Array<LayoutCoordinates?> = emptyArray()
 
     /**
+     * The pre-calculated viewport-space bounds of the [ClientDrawModifierNode]s in this stack,
+     * parallel to [modifiers]. Filled by the draw-preparation pass (see `prepareDrawTree`).
+     */
+    private var drawBounds: Array<DrawBounds?> = emptyArray()
+
+    /**
      * Whether the layout modification was performed and produced up-to-date [modificationSnapshots]
      */
     private var performedLayoutModification: Boolean = false
@@ -127,6 +133,7 @@ class ModifierStackImpl() : ModifierStack {
         performedLayoutModification = false
         modificationSnapshots.clear()
         layoutCoordinates = emptyArray()
+        drawBounds = emptyArray()
     }
 
     override fun getClosestCoordinateSystemFor(modifier: ModifierNode): LayoutCoordinates? {
@@ -136,6 +143,28 @@ class ModifierStackImpl() : ModifierStack {
             coords = layoutCoordinates[index--]
         }
         return coords
+    }
+
+    /**
+     * Resets the draw bounds cache to match the current [modifiers].
+     * Called by the draw-preparation pass (see `prepareDrawTree`) before recalculating bounds.
+     */
+    internal fun resetDrawBounds() {
+        drawBounds = arrayOfNulls(modifiers.size)
+    }
+
+    /**
+     * Stores the pre-calculated [bounds] for the modifier at the given [index].
+     * Called by the draw-preparation pass (see `prepareDrawTree`).
+     */
+    internal fun setDrawBoundsAt(index: Int, bounds: DrawBounds?) {
+        if (index in drawBounds.indices) {
+            drawBounds[index] = bounds
+        }
+    }
+
+    override fun getDrawBoundsFor(modifier: ModifierNode): DrawBounds? {
+        return drawBounds.getOrNull(modifiers.indexOf(modifier))
     }
 
     override fun modifyMeasure(

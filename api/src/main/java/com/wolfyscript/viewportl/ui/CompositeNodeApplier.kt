@@ -22,8 +22,7 @@ class CompositeNodeApplier(
     private val treeLock = Any()
 
     /**
-     * Runs [block] with exclusive access to the [model] tree, serialized against
-     * the recomposer's apply batches.
+     * Runs [block] with exclusive access to the [model] tree.
      */
     fun <T> withTreeLock(block: () -> T): T {
         return synchronized(treeLock, block)
@@ -51,7 +50,7 @@ class CompositeNodeApplier(
     override fun onEndChanges() {
         model.onEndChanges()
         sync?.onCompositionComplete()
-        ScafallProvider.get().logger.info("Completed Composition!")
+//        ScafallProvider.get().logger.info("Completed Composition!")
     }
 
     override fun insertTopDown(index: Int, instance: Node) {

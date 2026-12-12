@@ -37,7 +37,7 @@ private fun findTopmostClickableIn(node: LayoutNode, x: Dp, y: Dp, parentOffset:
     val nodeOffset = parentOffset + if (parentNode == null) {
         Offset.Zero
     } else {
-        node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero) ?: return null
+        node.arranger.innerCoordinateSystem.localTo(parentNode.arranger.innerCoordinateSystem, Offset.Zero)
     }
 
     for (child in node.children.asReversed()) {

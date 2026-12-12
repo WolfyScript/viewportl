@@ -43,6 +43,14 @@ interface NodeArranger : Measurable, Placeable {
     val outerCoordinateSystem: LayoutCoordinates
 
     /**
+     * The position of this node's inner coordinate system in the root's viewport space,
+     * as cached by the draw-preparation pass (see `prepareDrawTree`) after layout.
+     *
+     * This is `Offset.Zero` until the first draw-preparation pass has run for this node.
+     */
+    val absoluteOffset: Offset
+
+    /**
      * Remeasures the [Node] based on the given [constraints] (if they are different from the previous constraints).
      *
      * @return whether the size of the node has changed or not. true if it has; false otherwise

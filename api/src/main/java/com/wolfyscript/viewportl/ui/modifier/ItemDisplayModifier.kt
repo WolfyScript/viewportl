@@ -69,7 +69,9 @@ class ItemDisplayModifierDataImpl(
 
 class ItemDisplayModifierNodeImpl(
     override var stack: ValueProvider<ItemStack>
-) : ItemDisplayModifierNode {
+) : ItemDisplayModifierNode, ClientDrawModifierNode {
+
+    override val drawerKey: Key = ClientDrawerKeys.itemDisplay
 
     override fun onAttach(layoutNode: LayoutNode) {
         if (stack is Attachable<*>) {
