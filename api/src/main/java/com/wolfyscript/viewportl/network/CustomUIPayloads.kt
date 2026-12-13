@@ -3,7 +3,6 @@ package com.wolfyscript.viewportl.network
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.runtime.ComposedView
-import com.wolfyscript.viewportl.ui.ValuePhase
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -25,7 +24,7 @@ object CustomUIPayloads {
             register(CustomUIClose.TYPE, CustomUIClose.STREAM_CODEC)
             register(InvokeInteraction.TYPE, InvokeInteraction.STREAM_CODEC)
             register(ComposePhaseStart.TYPE, ComposePhaseStart.STREAM_CODEC)
-            register(ComposePhaseEnd.TYPE, ComposePhaseEnd.STREAM_CODEC)
+            register(ValueSyncReady.TYPE, ValueSyncReady.STREAM_CODEC)
         }
 
         // The client hit-tests its synced composition locally and reports the clicked
@@ -57,14 +56,21 @@ object CustomUIPayloads {
             // TODO: rework system. ignore for now
         }
 
-        ServerPlayNetworking.registerGlobalReceiver(ComposePhaseEnd.TYPE) { payload, context ->
+        // The client acks an applied composition batch: all value codecs are registered
+        // on the client by then. The server may now send the pending values - the client
+        // decodes them on its network thread, where the codecs are guaranteed to exist.
+        ServerPlayNetworking.registerGlobalReceiver(ValueSyncReady.TYPE) { payload, context ->
             val player = context.player()
             val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
                 ?: return@registerGlobalReceiver
+            if (payload.runtimeId != runtime.id) {
+                return@registerGlobalReceiver
+            }
             val view = runtime.views[player.uuid] as? ComposedView
                 ?: return@registerGlobalReceiver
-
-            // TODO: rework system. ignore for now
+            if (view.valueSync.requiresSync()) {
+                view.valueSync.syncValuesWithReceiver(player.uuid)
+            }
         }
     }
 

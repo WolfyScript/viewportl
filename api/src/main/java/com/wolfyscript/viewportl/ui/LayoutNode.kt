@@ -72,7 +72,6 @@ class LayoutNode internal constructor(
 
     override var modifiers: ModifierStackBuilder = Modifier
         set(value) {
-            ScafallProvider.get().logger.info("[Server/Client] ApplyModifiers $id")
             field = value
 
             if (valueSyncHolder != null) {

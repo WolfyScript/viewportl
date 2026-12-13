@@ -12,23 +12,15 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Receives synced value updates on the client and caches the decoded values.
- *
- * Values travel on the wire as opaque, length-prefixed bytes (see
- * [com.wolfyscript.viewportl.network.ValueUpdate])
- * Each synced modifier registers the codec for its value uuid via [registerSyncValue] when its data is
- * applied on the client (see [com.wolfyscript.viewportl.ui.LayoutNode]), and [updateValues] decodes each
- * byte array with the codec registered for its uuid. [remoteValueProvider] hands out the client-side read
- * handles for those uuids.
  */
 interface ValueSyncReceiver {
 
     /**
-     * Applies a batch of opaque, length-prefixed value bytes from a
-     * [com.wolfyscript.viewportl.network.ValueUpdate].
+     * Caches the decoded values of a [com.wolfyscript.viewportl.network.ValueUpdate].
      *
      * When [refresh] is true, uuids that are not part of this batch are evicted (their codec and cached
-     * value become stale). Each byte array is decoded with the codec registered for its uuid. An uuid
-     * without a registered codec is skipped.
+     * value become stale). An uuid without a registered entry is skipped (the ValueSyncReady ack
+     * ordering guarantee should prevent this).
      */
     fun updateValues(refresh: Boolean, values: Map<UUID, ValueUpdate.Value<*>>)
 
@@ -79,8 +71,6 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
         for ((id, value) in values) {
             val entry = valuesById[id]
             if (entry == null) {
-                // The ordering guarantee (codec registered at attach before the value update) should
-                // prevent this. Log and skip defensively instead of crashing the network thread.
                 ScafallProvider.get().logger.warn(
                     "[SimpleValueSyncReceiver] No codec registered for value uuid {}; skipping", id
                 )
@@ -89,7 +79,7 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
             if (entry.clazz.isInstance(value.value)) {
                 entry.value = value.value
             } else {
-                throw IllegalStateException("Failed to update value $value: Type mismatch. Expected ${entry.clazz} got ${value.value.javaClass}; skipping.")
+                throw IllegalStateException("Failed to update value $value: Type mismatch. Expected ${entry.clazz} got ${value.value.javaClass}")
             }
         }
     }

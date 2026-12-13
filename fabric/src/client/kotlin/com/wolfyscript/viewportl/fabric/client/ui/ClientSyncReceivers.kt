@@ -15,6 +15,7 @@ import com.wolfyscript.viewportl.network.CompositionRemoveNodes
 import com.wolfyscript.viewportl.network.CompositionUpdateNode
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
+import com.wolfyscript.viewportl.network.ValueSyncReady
 import com.wolfyscript.viewportl.network.ValueUpdate
 import com.wolfyscript.viewportl.viewportl
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
@@ -27,9 +28,16 @@ import net.minecraft.client.Minecraft
  * node tree is isolated from the others (a client can hold several runtimes at
  * once, e.g. for different servers' UIs).
  *
- * Handlers run on the network thread, which processes packets in order per
- * connection, so each view's tree is mutated in the same order the server sent
- * it. The [ClientRemoteView] serializes tree access with its own lock.
+ * Threading (MC 26.3): payloads are **decoded on the network thread** at packet-read
+ * time, but the **handlers run on the game thread** - the vanilla listener re-queues
+ * every packet through the game-thread-bound `PacketProcessor`. The queue is drained
+ * in FIFO order, so each view's tree is still mutated in the same order the server
+ * sent it. The [ClientRemoteView] serializes tree access with its own lock.
+ *
+ * This split is why [ValueUpdate] (decoded on the network thread) needs its codecs
+ * registered causally: the [CompositionComplete] handler acks with
+ * [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady] only after all codecs
+ * of the batch are registered, and the server sends values only after that ack.
  *
  * **Desync safety net**: payloads referencing an unknown runtime or node id are
  * logged and dropped inside the [ClientRemoteView] instead of crashing. (Requesting a
@@ -67,7 +75,12 @@ object ClientSyncReceivers {
             view(payload.runtimeId)?.handleValueUpdate(payload)
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionComplete.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleCompositionComplete()
+            val remoteView = view(payload.runtimeId) ?: return@registerGlobalReceiver
+            remoteView.handleCompositionComplete()
+            // This handler runs on the game thread, after all composition payloads of the
+            // batch were handled - all value codecs are registered by now. Ack so the
+            // server may send ValueUpdate, which is decoded on the network thread.
+            ClientPlayNetworking.send(ValueSyncReady(payload.runtimeId))
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionBegin.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleCompositionBegin()

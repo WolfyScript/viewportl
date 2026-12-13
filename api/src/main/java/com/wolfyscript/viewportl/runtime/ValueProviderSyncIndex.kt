@@ -14,7 +14,19 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /**
+ * Index of the view's syncable values.
  *
+ * Threading: state producers run on the recomposer's `Dispatchers.Default` workers
+ * (value registration via [registerUnder]/[unregister] during composition, and
+ * [onStateChange] via the snapshot apply observer), while [syncValuesWithReceiver] runs on
+ * the server thread (triggered by the client's [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady]
+ * ack). All mutable state shared across these threads is therefore concurrent: [byId] is a
+ * [ConcurrentHashMap], [requireRefresh] is volatile, and [mustBeSynced] plus the inner sets
+ * of [observedStateAssociatedProviders] are concurrent sets. Slight over/under-sync is
+ * self-correcting: every recomposition batch ends with CompositionComplete -> client ack ->
+ * sync, so a change interleaving with an in-flight sync is picked up by that batch's own
+ * ack-sync. [observedStatesInValues] is only touched inside the [syncValuesWithReceiver]
+ * call tree, which is confined to the server thread.
  */
 class ValueProviderSyncIndex(val view: ComposedView) {
 
@@ -23,8 +35,9 @@ class ValueProviderSyncIndex(val view: ComposedView) {
 
     private val observedStateAssociatedProviders = ConcurrentHashMap<Any, MutableSet<UUID>>()
 
+    @Volatile
     private var requireRefresh: Boolean = true
-    private val mustBeSynced: MutableSet<UUID> = mutableSetOf()
+    private val mustBeSynced: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
     internal fun requiresSync(): Boolean {
         return requireRefresh || mustBeSynced.isNotEmpty()
@@ -91,7 +104,8 @@ class ValueProviderSyncIndex(val view: ComposedView) {
             } else {
                 valueEntry.observationStatus = ObservationStatus.DYNAMIC
                 for (state in observedStates) {
-                    observedStateAssociatedProviders.getOrPut(state) { mutableSetOf() }.add(key)
+                    // Concurrent set: read by onStateChange (Default workers), written here (server thread)
+                    observedStateAssociatedProviders.getOrPut(state) { ConcurrentHashMap.newKeySet() }.add(key)
                 }
             }
         }

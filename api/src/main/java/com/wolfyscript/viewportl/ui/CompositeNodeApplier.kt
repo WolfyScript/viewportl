@@ -44,14 +44,12 @@ class CompositeNodeApplier(
     }
 
     override fun onBeginChanges() {
-        ScafallProvider.get().logger.info("Begin Composition!")
         sync?.onCompositionBegin()
     }
 
     override fun onEndChanges() {
         model.onEndChanges()
         sync?.onCompositionComplete()
-        ScafallProvider.get().logger.info("Completed Composition!")
     }
 
     override fun insertTopDown(index: Int, instance: Node) {

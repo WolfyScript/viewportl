@@ -11,6 +11,12 @@ import java.util.*
 /**
  * S2C: Signals that the output values of the [com.wolfyscript.viewportl.ui.ValueProvider]s with the given ids
  * have changed on the server.
+ *
+ * Decoding happens on the client's network thread at packet-read time and resolves each value
+ * uuid's codec from [GlobalValueSyncCodecs][com.wolfyscript.viewportl.network.GlobalValueSyncCodecs].
+ * The codecs are registered before this payload can arrive: the client only sends
+ * [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady] after it applied the composition
+ * batch (all codecs registered), and the server only sends values in response to that ack.
  */
 class ValueUpdate(
     val runtimeId: Long,
@@ -33,12 +39,17 @@ class ValueUpdate(
             }
 
             override fun decode(input: RegistryFriendlyByteBuf): Map<UUID, Value<*>> {
-//                ScafallProvider.get().logger.info("[Client] Decode update values")
                 val count = ByteBufCodecs.readCount(input, Int.MAX_VALUE)
                 return buildMap(count) {
                     for (i in 0 until count) {
                         val key = UUIDUtil.STREAM_CODEC.decode(input)
-                        val codec = GlobalValueSyncCodecs.getCodecById(key) ?: throw IllegalStateException("Failed to decode value: Missing codec for id $key")
+                        val codec = GlobalValueSyncCodecs.getCodecById(key)
+                        if (codec == null) {
+                            ScafallProvider.get().logger.warn(
+                                "[ValueSync] No codec registered for value uuid {}; skipping", key
+                            )
+                            continue
+                        }
                         val value = decodeTypedValue(input, codec)
                         put(key, value)
                     }

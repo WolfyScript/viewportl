@@ -44,6 +44,13 @@ import com.wolfyscript.viewportl.ui.Node
  * [CompositionUpdateNode][com.wolfyscript.viewportl.network.CompositionUpdateNode]
  * via the [NodeChangeTarget] implementation.
  *
+ * Value sync is ack-triggered: a batch ends with [CompositionComplete], the client acks it
+ * with [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady] once all its value
+ * codecs are registered, and the server then sends the pending
+ * [ValueUpdate][com.wolfyscript.viewportl.network.ValueUpdate]s. This keeps
+ * the codec-before-value ordering causal (the client decodes values on its network thread,
+ * while codecs are registered by handlers on the game thread).
+ *
  * [deactivate] tears the sync down by clearing the viewer's composition.
  */
 class CompositionSync(
@@ -122,9 +129,6 @@ class CompositionSync(
 
     fun onCompositionComplete() {
         ComposePayloadSender.send(view.viewer, CompositionComplete(view.runtime.id))
-        if (view.valueSync.requiresSync()) {
-            view.valueSync.syncValuesWithReceiver(view.viewer)
-        }
     }
 
     /**
