@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
+import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
 import com.wolfyscript.viewportl.runtime.NodeValueSyncHolder
@@ -71,6 +72,7 @@ class LayoutNode internal constructor(
 
     override var modifiers: ModifierStackBuilder = Modifier
         set(value) {
+            ScafallProvider.get().logger.info("[Server/Client] ApplyModifiers $id")
             field = value
 
             if (valueSyncHolder != null) {

@@ -3,47 +3,49 @@ package com.wolfyscript.viewportl.runtime
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.ValueProvider
-import com.wolfyscript.viewportl.ui.modifier.ModifierData
-import com.wolfyscript.viewportl.ui.modifier.ModifierNode
-import com.wolfyscript.viewportl.ui.modifier.SyncValueHolder
+import com.wolfyscript.viewportl.ui.modifier.SyncedModifierData
 import com.wolfyscript.viewportl.ui.modifier.TypedModifier
-import com.wolfyscript.viewportl.ui.modifier.createTypedModifier
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
 class NodeValueSyncHolder {
 
-    private val valueSyncHandles = mutableListOf<ValueProviderSyncIndex.Handle>()
+    private val slotHandles = mutableListOf<ValueProviderSyncIndex.Handle>()
     internal val remoteSyncModifiers = mutableListOf<TypedModifier<*, *>>()
 
-    fun <T : Any> createLink(view: View, provider: ValueProvider<T>, valueType: ValueType<T>): ValueProviderSyncIndex.Handle {
-        require(view is ComposedView) { "Cannot create value link for non-composed views!" }
-        val handle = view.valueSync.register(provider, valueType)
-        valueSyncHandles.add(handle)
-        return handle
-    }
-
-    fun <T: ModifierData<N>, N: ModifierNode> addRemoteSyncedModifier(layoutNode: LayoutNode, valueHolder: TypedModifier<T, N>) {
+    fun addRemoteSyncedModifier(layoutNode: LayoutNode, valueHolder: TypedModifier<*, *>) {
         if (valueHolder.value !is CustomPacketPayload) {
             return
         }
-        if (valueHolder.value is SyncValueHolder<*>) {
-            val remote = (valueHolder.value as SyncValueHolder<T>).linkAndCreateRemote(layoutNode)
-            if (remote != null) {
-                remoteSyncModifiers.add(valueHolder.type.createTypedModifier(remote))
-                return
-            }
+        val data = valueHolder.value
+        if (data is SyncedModifierData<*>) {
+            registerSyncSlots(layoutNode, data)
         }
         remoteSyncModifiers.add(valueHolder)
     }
 
+    private fun registerSyncSlots(layoutNode: LayoutNode, data: SyncedModifierData<*>) {
+        val view = layoutNode.view
+        require(view is ComposedView) { "Cannot register sync values for non-composed views!" }
+        for (slot in data.syncSlots()) {
+            val source = slot.source ?: continue
+            @Suppress("UNCHECKED_CAST")
+            slotHandles.add(view.valueSync.registerUnder(slot.uuid, source as ValueProvider<Any>, slot.valueType as ValueType<Any>))
+        }
+    }
+
     fun clearModifiers() {
         remoteSyncModifiers.clear()
+        disposeSlotHandles()
+    }
+
+    private fun disposeSlotHandles() {
+        slotHandles.forEach { it.dispose() }
+        slotHandles.clear()
     }
 
     fun dispose() {
-        valueSyncHandles.forEach { it.dispose() }
-        valueSyncHandles.clear()
-        clearModifiers()
+        disposeSlotHandles()
+        remoteSyncModifiers.clear()
     }
 
 }

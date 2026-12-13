@@ -1,5 +1,6 @@
 package com.wolfyscript.viewportl.network
 
+import com.wolfyscript.scafall.ScafallProvider
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
@@ -14,27 +15,57 @@ import java.util.*
 class ValueUpdate(
     val runtimeId: Long,
     val refresh: Boolean,
-    val values: Map<UUID, ByteArray>,
+    val values: Map<UUID, Value<*>>,
 ) : CustomPacketPayload {
 
     companion object {
 
         val TYPE = createViewportlCustomPacketPayloadType<ValueUpdate>("compose/value_update")
 
+        private val VALUE_MAP_CODEC: StreamCodec<RegistryFriendlyByteBuf, Map<UUID, Value<*>>> = object : StreamCodec<RegistryFriendlyByteBuf, Map<UUID, Value<*>>> {
+
+            override fun encode(output: RegistryFriendlyByteBuf, value: Map<UUID, Value<*>>) {
+                ByteBufCodecs.writeCount(output, value.values.size, Int.MAX_VALUE)
+                for ((key, value) in value) {
+                    UUIDUtil.STREAM_CODEC.encode(output, key)
+                    encodeTypedValue(output, value)
+                }
+            }
+
+            override fun decode(input: RegistryFriendlyByteBuf): Map<UUID, Value<*>> {
+//                ScafallProvider.get().logger.info("[Client] Decode update values")
+                val count = ByteBufCodecs.readCount(input, Int.MAX_VALUE)
+                return buildMap(count) {
+                    for (i in 0 until count) {
+                        val key = UUIDUtil.STREAM_CODEC.decode(input)
+                        val codec = GlobalValueSyncCodecs.getCodecById(key) ?: throw IllegalStateException("Failed to decode value: Missing codec for id $key")
+                        val value = decodeTypedValue(input, codec)
+                        put(key, value)
+                    }
+                }
+            }
+
+            private fun <T: Any> encodeTypedValue(output: RegistryFriendlyByteBuf, value: Value<T>) {
+                value.codec.encode(output, value.value)
+            }
+
+            private fun <T: Any> decodeTypedValue(input: RegistryFriendlyByteBuf, codec: StreamCodec<in RegistryFriendlyByteBuf, T>) : Value<T> {
+                return Value(codec, codec.decode(input))
+            }
+
+        }
+
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ValueUpdate> = StreamCodec.composite(
             ByteBufCodecs.LONG, ValueUpdate::runtimeId,
             ByteBufCodecs.BOOL, ValueUpdate::refresh,
-            ByteBufCodecs.map(
-                { size -> HashMap(size) },
-                UUIDUtil.STREAM_CODEC,
-                // Length-prefixed opaque value bytes (varint length + raw bytes); decoded lazily by the receiver.
-                ByteBufCodecs.BYTE_ARRAY
-            ), ValueUpdate::values
+            VALUE_MAP_CODEC, ValueUpdate::values
         ) { runtimeId, refresh, values -> ValueUpdate(runtimeId, refresh, values) }
 
     }
 
     override fun type(): CustomPacketPayload.Type<out CustomPacketPayload> = TYPE
+
+    class Value<T: Any>(val codec: StreamCodec<in RegistryFriendlyByteBuf, T>, val value: T)
 
 }
 

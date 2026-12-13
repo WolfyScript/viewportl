@@ -4,13 +4,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.network.ValueUpdate
-import com.wolfyscript.viewportl.ui.ValuePhase
 import com.wolfyscript.viewportl.ui.ValueProvider
 import io.netty.buffer.ByteBuf
-import io.netty.buffer.Unpooled
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.core.RegistryAccess
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.server.level.ServerPlayer
@@ -34,6 +30,12 @@ class ValueProviderSyncIndex(val view: ComposedView) {
         return requireRefresh || mustBeSynced.isNotEmpty()
     }
 
+    internal fun onCompositionBegin() {
+    }
+
+    internal fun onCompositionComplete() {
+    }
+
     internal fun onStateChange(changed: Set<Any>) {
         if (requireRefresh) {
             return // No need to spend time iterating states when everything will be synced anyway
@@ -51,35 +53,31 @@ class ValueProviderSyncIndex(val view: ComposedView) {
         if (player !is ServerPlayer) {
             return
         }
-        // Encoding goes through a RegistryFriendlyByteBuf (the value codecs are typed for it); the server's
-        // registry access is the equivalent of what the packet buffer would have carried.
-        val registryAccess = minecraftServer.registryAccess()
 
         observedStatesInValues.clear()
         observedStateAssociatedProviders.clear()
 
-        val values: MutableMap<UUID, ByteArray> = mutableMapOf()
+        val values: MutableMap<UUID, ValueUpdate.Value<*>> = mutableMapOf()
         val refresh = requireRefresh
         if (refresh) {
             for ((key, entry) in byId.entries) {
-                collectSyncValueEntryTo(key, entry, values, registryAccess)
+                collectSyncValueEntryTo(key, entry, values)
             }
             requireRefresh = false
         } else {
             for (key in mustBeSynced) {
-                collectSyncValueEntryTo(key, byId[key] ?: continue, values, registryAccess)
+                collectSyncValueEntryTo(key, byId[key] ?: continue, values)
             }
         }
         mustBeSynced.clear()
         ServerPlayNetworking.send(player, ValueUpdate(view.runtime.id, refresh, values))
     }
 
-    private fun collectSyncValueEntryTo(key: UUID, valueEntry: Entry<*>, values: MutableMap<UUID, ByteArray>, registryAccess: RegistryAccess) {
+    private fun <T: Any> collectSyncValueEntryTo(key: UUID, valueEntry: Entry<T>, values: MutableMap<UUID, ValueUpdate.Value<*>>) {
         if (valueEntry.observationStatus == ObservationStatus.STATIC) {
             // Entries that were already observed to have no inputs can just be added as is
             val value = valueEntry.provider.value ?: return
-            val bytes = encodeValueBytes(valueEntry.type, value, registryAccess) ?: return
-            values[key] = bytes
+            values[key] = ValueUpdate.Value(valueEntry.type.codec, value)
         } else {
             val observedStates = mutableListOf<Any>()
             Snapshot.observe(readObserver = {
@@ -87,9 +85,7 @@ class ValueProviderSyncIndex(val view: ComposedView) {
                 observedStatesInValues.add(it)
             }) {
                 val value = valueEntry.provider.value ?: return@observe
-                val bytes = encodeValueBytes(valueEntry.type, value, registryAccess) ?: return@observe
-                values[key] = bytes
-            }
+                values[key] = ValueUpdate.Value(valueEntry.type.codec, value)            }
             if (observedStates.isEmpty()) {
                 valueEntry.observationStatus = ObservationStatus.STATIC
             } else {
@@ -102,23 +98,11 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     }
 
     /**
-     * Encodes [value] into opaque, length-prefixed bytes with the locally-declared [ValueType.codec].
-     * The client decodes these bytes with the codec it registered for the value's uuid; the codec itself
-     * never travels on the wire. Returns null when [value] does not match the declared type.
+     * Registers [provider] under a pre-assigned [id] (the uuid declared by the owning modifier's
+     * [com.wolfyscript.viewportl.ui.SyncSlot]), so the value is synced under the same uuid the client
+     * registered the codec for.
      */
-    private fun <T : Any> encodeValueBytes(type: ValueType<T>, value: Any, registryAccess: RegistryAccess): ByteArray? {
-        if (!type.clazz.isInstance(value)) {
-            return null
-        }
-        val buf = RegistryFriendlyByteBuf(Unpooled.buffer(), registryAccess)
-        type.codec.encode(buf, type.clazz.cast(value))
-        val bytes = ByteArray(buf.readableBytes())
-        buf.readBytes(bytes)
-        return bytes
-    }
-
-    fun <T : Any> register(provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
-        val id = UUID.randomUUID()
+    fun <T : Any> registerUnder(id: UUID, provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
         byId[id] = Entry(provider, valueType)
         requireRefresh = true
         return Handle(id, this)
@@ -127,12 +111,6 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     fun unregister(id: UUID) {
         byId.remove(id)
         requireRefresh = true
-    }
-
-    fun getValueInPhase(id: UUID, valuePhase: ValuePhase): Any? {
-        val entry = byId[id] ?: return null
-        val value = view.getValueDuringPhase(entry.provider, valuePhase)
-        return value
     }
 
     class Entry<T : Any>(

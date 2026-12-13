@@ -117,12 +117,14 @@ class CompositionSync(
     }
 
     fun onCompositionBegin() {
-
+        view.valueSync.onCompositionBegin()
     }
 
     fun onCompositionComplete() {
-        view.valueSync.syncValuesWithReceiver(view.viewer)
         ComposePayloadSender.send(view.viewer, CompositionComplete(view.runtime.id))
+        if (view.valueSync.requiresSync()) {
+            view.valueSync.syncValuesWithReceiver(view.viewer)
+        }
     }
 
     /**

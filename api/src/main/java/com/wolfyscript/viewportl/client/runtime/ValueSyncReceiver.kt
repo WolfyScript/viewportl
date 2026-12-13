@@ -1,8 +1,10 @@
 package com.wolfyscript.viewportl.client.runtime
 
 import com.wolfyscript.scafall.ScafallProvider
-import io.netty.buffer.Unpooled
-import net.minecraft.core.RegistryAccess
+import com.wolfyscript.viewportl.network.GlobalValueSyncCodecs
+import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.network.ValueUpdate
+import com.wolfyscript.viewportl.ui.ValueProvider
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import java.util.UUID
@@ -13,8 +15,10 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Values travel on the wire as opaque, length-prefixed bytes (see
  * [com.wolfyscript.viewportl.network.ValueUpdate])
- * Each modifier registers the codec for its value uuid via [registerSyncValue] when it
- * attaches, and [updateValues] decodes each byte array with the codec registered for its uuid.
+ * Each synced modifier registers the codec for its value uuid via [registerSyncValue] when its data is
+ * applied on the client (see [com.wolfyscript.viewportl.ui.LayoutNode]), and [updateValues] decodes each
+ * byte array with the codec registered for its uuid. [remoteValueProvider] hands out the client-side read
+ * handles for those uuids.
  */
 interface ValueSyncReceiver {
 
@@ -26,7 +30,7 @@ interface ValueSyncReceiver {
      * value become stale). Each byte array is decoded with the codec registered for its uuid. An uuid
      * without a registered codec is skipped.
      */
-    fun updateValues(refresh: Boolean, values: Map<UUID, ByteArray>)
+    fun updateValues(refresh: Boolean, values: Map<UUID, ValueUpdate.Value<*>>)
 
     /**
      * Returns the cached value for [id], or null when it is unknown or has not been decoded yet.
@@ -35,10 +39,17 @@ interface ValueSyncReceiver {
 
     /**
      * Associates [codec] and [clazz] with the value uuid [id] so [updateValues] can decode the opaque
-     * bytes received for it. Called at modifier attach time. Re-registering the same uuid
+     * bytes received for it. Called when synced modifier data is applied on the client (see
+     * [com.wolfyscript.viewportl.ui.LayoutNode]). Re-registering the same uuid
      * is idempotent (the existing entry, including any cached value, is kept).
      */
     fun <T : Any> registerSyncValue(id: UUID, codec: StreamCodec<in RegistryFriendlyByteBuf, T>, clazz: Class<T>)
+
+    /**
+     * Returns a client-only [ValueProvider] for the value uuid [id], registering [valueType]'s codec if
+     * needed. This is the only sanctioned way to obtain a [RemoteValueProvider]; the server never uses it.
+     */
+    fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>): ValueProvider<T>
 
     /**
      * Drops all registered codecs and cached values, e.g. when the composition is cleared, so a new
@@ -48,18 +59,24 @@ interface ValueSyncReceiver {
 
 }
 
-class SimpleValueSyncReceiver(
-    private val registryAccess: RegistryAccess,
-) : ValueSyncReceiver {
+class SimpleValueSyncReceiver : ValueSyncReceiver {
 
     private val valuesById = ConcurrentHashMap<UUID, Entry<*>>()
 
-    override fun updateValues(refresh: Boolean, values: Map<UUID, ByteArray>) {
+    override fun updateValues(refresh: Boolean, values: Map<UUID, ValueUpdate.Value<*>>) {
         if (refresh) {
-            // Evict codecs/values for uuids that are no longer part of the composition
-            valuesById.keys.retainAll(values.keys)
+            // Evict codecs/values for uuids that are no longer part of the composition.
+            // This is essential to keep existing values intact during the refresh
+            val iter = valuesById.keys.iterator()
+            while (iter.hasNext()) {
+                val entry = iter.next()
+                if (!values.keys.contains(entry)) {
+                    GlobalValueSyncCodecs.unregisterCodec(entry)
+                    iter.remove()
+                }
+            }
         }
-        for ((id, bytes) in values) {
+        for ((id, value) in values) {
             val entry = valuesById[id]
             if (entry == null) {
                 // The ordering guarantee (codec registered at attach before the value update) should
@@ -69,7 +86,11 @@ class SimpleValueSyncReceiver(
                 )
                 continue
             }
-            entry.value = decode(entry, bytes)
+            if (entry.clazz.isInstance(value.value)) {
+                entry.value = value.value
+            } else {
+                throw IllegalStateException("Failed to update value $value: Type mismatch. Expected ${entry.clazz} got ${value.value.javaClass}; skipping.")
+            }
         }
     }
 
@@ -90,29 +111,20 @@ class SimpleValueSyncReceiver(
         codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
         clazz: Class<T>,
     ) {
+        GlobalValueSyncCodecs.registerCodec(id, codec)
         valuesById.compute(id) { _, existing ->
-            // Idempotent: keep an existing entry for the same slot (preserving any cached value)
             if (existing != null && existing.clazz == clazz) existing else Entry(codec, clazz)
         }
     }
 
-    override fun clear() {
-        valuesById.clear()
+    override fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>): ValueProvider<T> {
+        registerSyncValue(id, valueType.codec, valueType.clazz)
+        return RemoteValueProvider(id, this)
     }
 
-    /**
-     * Decodes [bytes] with the codec registered in [entry], against a [RegistryFriendlyByteBuf] carrying
-     * the client's [registryAccess] (codecs that need registry access, e.g. some item components, resolve
-     * against it).
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun decode(entry: Entry<*>, bytes: ByteArray): Any {
-        val buf = RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), registryAccess)
-        val decoded: Any = (entry as Entry<Any>).codec.decode(buf)
-        if (!entry.clazz.isInstance(decoded)) {
-            throw IllegalArgumentException("Value $decoded is not a type of ${entry.clazz.name}")
-        }
-        return decoded
+    override fun clear() {
+        GlobalValueSyncCodecs.clear(valuesById.keys)
+        valuesById.clear()
     }
 
     class Entry<T : Any>(

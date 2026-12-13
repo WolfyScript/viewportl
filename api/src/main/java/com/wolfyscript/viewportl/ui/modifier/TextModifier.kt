@@ -3,10 +3,12 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
-import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
+import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.viewportl
 import io.netty.buffer.ByteBuf
+import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
@@ -26,7 +28,10 @@ fun ModifierStackBuilder.text(
 fun ModifierStackBuilder.textVanilla(scale: () -> TextScale = { TextScale.Auto }, value: () -> Component): ModifierStackBuilder {
     return push(
         ModifierTypes.text.resolveOrThrow()
-            .createTypedModifier(TextModifierDataImpl(SourceValueProvider(scale), SourceValueProvider(value)))
+            .createTypedModifier(TextModifierDataImpl(
+                SyncSlot.local(TextModifier.SCALE_TYPE, SourceValueProvider(scale)),
+                SyncSlot.local(TextModifier.VALUE_TYPE, SourceValueProvider(value)),
+            ))
     )
 }
 
@@ -126,21 +131,24 @@ enum class TextSize(val ratio: Float) {
 
 }
 
-interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextModifier>, CustomPacketPayload {
+interface TextModifier : ModifierData<TextModifierNode>, SyncedModifierData<TextModifierNode>, CustomPacketPayload {
 
-    val scale: ValueProvider<TextScale>
-    val value: ValueProvider<Component>
+    val scale: SyncSlot<TextScale>
+    val value: SyncSlot<Component>
 
     companion object {
 
         val ID: Identifier = Key.viewportl("modifier/text").toMc()
         val TYPE: CustomPacketPayload.Type<TextModifier> = CustomPacketPayload.Type(ID)
 
+        internal val SCALE_TYPE = ValueType(TextScale.STREAM_CODEC, TextScale::class.java)
+        internal val VALUE_TYPE = ValueType(ComponentSerialization.STREAM_CODEC, Component::class.java)
+
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextModifier> = StreamCodec.composite(
-            RemoteValueProvider.STREAM_CODEC, { it.scale as RemoteValueProvider<*> },
-            RemoteValueProvider.STREAM_CODEC, { it.value as RemoteValueProvider<*> },
-        ) { size, value ->
-            TextModifierDataImpl(size as ValueProvider<TextScale>, value as ValueProvider<Component>)
+            UUIDUtil.STREAM_CODEC, { it.scale.uuid },
+            UUIDUtil.STREAM_CODEC, { it.value.uuid },
+        ) { scaleId, valueId ->
+            TextModifierDataImpl(SyncSlot.remote(scaleId, SCALE_TYPE), SyncSlot.remote(valueId, VALUE_TYPE))
         }
     }
 
@@ -150,6 +158,8 @@ interface TextModifier : ModifierData<TextModifierNode>, SyncValueHolder<TextMod
 
 interface TextModifierNode : ModifierNode {
 
+    val view: View
+
     var scale: ValueProvider<TextScale>
 
     var value: ValueProvider<Component>
@@ -157,52 +167,34 @@ interface TextModifierNode : ModifierNode {
 }
 
 class TextModifierDataImpl(
-    override val scale: ValueProvider<TextScale>,
-    override val value: ValueProvider<Component>,
+    override val scale: SyncSlot<TextScale>,
+    override val value: SyncSlot<Component>,
 ) : TextModifier {
 
+    override fun syncSlots(): List<SyncSlot<*>> = listOf(scale, value)
+
     override fun create(layoutNode: LayoutNode): TextModifierNode {
-        return TextModifierNodeImpl(scale, value)
+        return TextModifierNodeImpl(layoutNode.view, scale.resolveProvider(layoutNode.view), value.resolveProvider(layoutNode.view))
     }
 
     override fun update(node: TextModifierNode) {
-        node.value = value
-        node.scale = scale
-    }
-
-    override fun linkAndCreateRemote(layoutNode: LayoutNode): TextModifier {
-        return TextModifierDataImpl(
-            textScaleSlot(scale).link(layoutNode),
-            textValueSlot(value).link(layoutNode),
-        )
+        node.value = value.resolveProvider(node.view)
+        node.scale = scale.resolveProvider(node.view)
     }
 
 }
 
-private fun textScaleSlot(provider: ValueProvider<TextScale>): SyncSlot<TextScale> =
-    SyncSlot(provider, TextScale.STREAM_CODEC, TextScale::class.java)
-
-private fun textValueSlot(provider: ValueProvider<Component>): SyncSlot<Component> =
-    SyncSlot(provider, ComponentSerialization.STREAM_CODEC, Component::class.java)
-
 class TextModifierNodeImpl(
+    override val view: View,
     override var scale: ValueProvider<TextScale>,
     override var value: ValueProvider<Component>,
 ) : TextModifierNode, ClientDrawModifierNode {
 
     override val drawerKey: Key = ClientDrawerKeys.text
 
-    override fun onAttach(layoutNode: LayoutNode) {
-        val receiver = layoutNode.view as? ValueSyncReceiver ?: return
-        (scale as? Attachable<*>)?.attach(layoutNode)
-        (value as? Attachable<*>)?.attach(layoutNode)
-        textScaleSlot(scale).register(receiver)
-        textValueSlot(value).register(receiver)
-    }
+    override fun onAttach(layoutNode: LayoutNode) {}
 
-    override fun onDetach() {
-
-    }
+    override fun onDetach() {}
 
 }
 

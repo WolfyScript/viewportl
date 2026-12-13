@@ -22,8 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
-import net.minecraft.client.Minecraft
-import net.minecraft.core.RegistryAccess
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
@@ -45,12 +43,7 @@ class ClientRemoteView(
     override val runtime: UIRuntime,
     override val viewer: UUID,
     override val backend: ClientRemoteViewBackend,
-    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver(
-        // Codecs that need registry access (e.g. some item components) decode against the client's
-        // registry access; fall back to an empty one only if no connection is available (unreachable
-        // while receiving value payloads).
-        Minecraft.getInstance().connection?.registryAccess() ?: RegistryAccess.EMPTY
-    )
+    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver()
 ) : View, CoroutineScope, ValueSyncReceiver by valueSyncReceiver {
 
     override var root: LayoutNode = LayoutNode.create(this)

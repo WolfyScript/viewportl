@@ -243,7 +243,7 @@ class ComposedView(
                     compositionClock.sendFrame(nanos)
 
                     if (valueSync.requiresSync()) {
-                        valueSync.syncValuesWithReceiver(viewer)
+//                        valueSync.syncValuesWithReceiver(viewer)
                     }
 
                     if (requireLayout) {
