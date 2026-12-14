@@ -1,7 +1,9 @@
 package com.wolfyscript.viewportl.fabric.client.ui
 
+import androidx.compose.runtime.snapshots.ObserverHandle
+import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.client.runtime.SimpleValueSyncReceiver
+import com.wolfyscript.viewportl.client.runtime.SnapshotValueSyncReceiver
 import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.LayoutNodeProperties
@@ -38,12 +40,19 @@ import kotlin.coroutines.CoroutineContext
  * frame loop consumes on the client thread. The screen reads the laid-out tree
  * through [withTreeLock], which serializes tree access with the payload
  * application and the layout pass.
+ *
+ * Synced values are cached snapshot-backed (see [SnapshotValueSyncReceiver]): the
+ * layout and draw-preparation passes observe the value states they read, and a
+ * snapshot apply observer re-arms [requireLayout] / [requireDraw] when an
+ * incoming [ValueUpdate] changes one of them (see [registerSnapshotApplyObserver]
+ * and [handleValueUpdate]). This mirrors the invalidation of the server's
+ * [ComposedView][com.wolfyscript.viewportl.runtime.ComposedView].
  */
 class ClientRemoteView(
     override val runtime: UIRuntime,
     override val viewer: UUID,
     override val backend: ClientRemoteViewBackend,
-    private val valueSyncReceiver: ValueSyncReceiver = SimpleValueSyncReceiver()
+    private val valueSyncReceiver: ValueSyncReceiver = SnapshotValueSyncReceiver()
 ) : View, CoroutineScope, ValueSyncReceiver by valueSyncReceiver {
 
     override var root: LayoutNode = LayoutNode.create(this)
@@ -67,8 +76,27 @@ class ClientRemoteView(
     @Volatile
     private var requireLayout = true
 
+    @Volatile
+    private var requireDraw = true
+
+    /**
+     * The value states read during the layout pass; changes to them trigger a new
+     * layout pass (see [registerSnapshotApplyObserver]).
+     */
+    private val readStatesOnLayout: MutableSet<Any> = ConcurrentHashMap.newKeySet()
+    private val readStatesOnLayoutObserver: (Any) -> Unit = readStatesOnLayout::add
+
+    /**
+     * The value states read during the draw-preparation pass; changes to them trigger a new
+     * draw-preparation pass (see [registerSnapshotApplyObserver]).
+     */
+    private val readStatesOnDraw: MutableSet<Any> = ConcurrentHashMap.newKeySet()
+    private val readStatesOnDrawObserver: (Any) -> Unit = readStatesOnDraw::add
+
+    private val applyObserverHandle: ObserverHandle
 
     init {
+        applyObserverHandle = registerSnapshotApplyObserver()
         frameDriver.start(runtime)
         startFrameListener()
     }
@@ -206,6 +234,9 @@ class ClientRemoteView(
 
     fun handleValueUpdate(payload: ValueUpdate) {
         valueSyncReceiver.updateValues(payload.refresh, payload.values)
+        // Dispatch the writes of this batch, so the apply observer can decide whether the
+        // layout or the draw-preparation pass must re-run (see registerSnapshotApplyObserver).
+        Snapshot.sendApplyNotifications()
     }
 
     // -----------------------------------------------------------------
@@ -214,7 +245,9 @@ class ClientRemoteView(
 
     /**
      * Consumes the frames of the runtime's [frame clock][UIRuntime.frameClock] and
-     * runs a layout pass whenever the tree or its properties changed.
+     * runs a layout pass whenever the tree or its properties changed, followed by the
+     * draw-preparation pass whenever its inputs changed. A layout always implies a
+     * draw-preparation pass, since the cached draw bounds depend on the layout output.
      *
      * The frames are produced on the client thread (see [ClientFrameDriver]),
      * so the layout pass runs on the client thread as well.
@@ -223,13 +256,16 @@ class ClientRemoteView(
         launch {
             do {
                 runtime.frameClock.withFrameNanos { _ ->
-                    if (ready && requireLayout) {
+                    if (ready && (requireLayout || requireDraw)) {
                         synchronized(treeLock) {
-                            requireLayout = false
-                            try {
-                                measureAndPlace()
-                            } catch (e: Exception) {
-                                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
+                            if (requireLayout) {
+                                requireLayout = false
+                                layout()
+                                requireDraw = true
+                            }
+                            if (requireDraw) {
+                                requireDraw = false
+                                prepareDraw()
                             }
                         }
                     }
@@ -239,15 +275,80 @@ class ClientRemoteView(
     }
 
     /**
+     * Registers an observer on the snapshot system that tracks value changes and determines
+     * whether a layout pass or a draw-preparation pass is required.
+     *
+     * The client's cached values are snapshot-backed (see [SnapshotValueSyncReceiver]), so
+     * incoming [ValueUpdate]s are snapshot writes and the states read during the passes are
+     * recorded by [Snapshot.observe]. When a state that was read during the layout phase
+     * changes, a full layout is triggered. When a state read during the draw-preparation
+     * phase changes (and no layout is already required), only the draw-preparation pass is
+     * triggered. This mirrors the server's invalidation in
+     * [ComposedView][com.wolfyscript.viewportl.runtime.ComposedView].
+     *
+     * @return The [ObserverHandle] used to remove the registered observer
+     */
+    private fun registerSnapshotApplyObserver(): ObserverHandle {
+        return Snapshot.registerApplyObserver { changed, _ ->
+            if (!requireLayout) {
+                var hasRequiredDraw = requireDraw
+                for (state in changed) {
+                    if (state in readStatesOnLayout) {
+                        requireLayout = true
+                        break
+                    }
+                    if (hasRequiredDraw) {
+                        break
+                    }
+                    if (state in readStatesOnDraw) {
+                        requireDraw = true
+                        hasRequiredDraw = true
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Performs the layout pass and observes any value states accessed during it, so that
+     * changes to them re-run the layout (see [registerSnapshotApplyObserver]).
+     */
+    private fun layout() {
+        readStatesOnLayout.clear()
+        Snapshot.observe(readObserver = readStatesOnLayoutObserver) {
+            try {
+                measureAndPlace()
+            } catch (e: Exception) {
+                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
+                readStatesOnLayout.clear()
+            }
+        }
+    }
+
+    /**
+     * Runs the draw-preparation pass and observes any value states accessed during it, so that
+     * changes to them re-run the draw preparation (see [registerSnapshotApplyObserver]).
+     */
+    private fun prepareDraw() {
+        readStatesOnDraw.clear()
+        Snapshot.observe(readObserver = readStatesOnDrawObserver) {
+            try {
+                prepareDrawTree(root)
+            } catch (e: Exception) {
+                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during draw preparation", e)
+                readStatesOnDraw.clear()
+            }
+        }
+    }
+
+    /**
      * Measures the root node and places it. This recursively measures and then
-     * places all the child nodes. Afterwards the draw-preparation pass caches the
-     * viewport-space geometry used by the client screen for drawing.
+     * places all the child nodes.
      */
     private fun measureAndPlace() {
         val rootConstraints = Constraints(Dp.Zero, properties.dimensions.width, Dp.Zero, properties.dimensions.height)
         root.arranger.remeasure(rootConstraints)
         root.arranger.placeNoOffset(Dp.Zero, Dp.Zero)
-        prepareDrawTree(root)
     }
 
     /**
@@ -266,6 +367,7 @@ class ClientRemoteView(
 
     override fun close() {
         handleClear()
+        applyObserverHandle.dispose()
         job.cancel()
     }
 

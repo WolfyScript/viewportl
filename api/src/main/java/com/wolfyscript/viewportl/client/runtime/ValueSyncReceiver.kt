@@ -1,5 +1,8 @@
 package com.wolfyscript.viewportl.client.runtime
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.network.GlobalValueSyncCodecs
 import com.wolfyscript.viewportl.network.ValueType
@@ -51,7 +54,17 @@ interface ValueSyncReceiver {
 
 }
 
-class SimpleValueSyncReceiver : ValueSyncReceiver {
+/**
+ * Simple [ValueSyncReceiver] that caches the decoded values snapshot-backed.
+ *
+ * The values are stored in [MutableState]s, so reads inside a
+ * [androidx.compose.runtime.snapshots.Snapshot.observe] block record the value's state object,
+ * and the writes performed by [updateValues] are recorded in the snapshot system. The caller is
+ * responsible for dispatching the snapshot apply notifications after applying a batch (via
+ * [androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications]), so that registered
+ * apply observers (e.g. the view's layout/draw invalidation) can react to the changes.
+ */
+class SnapshotValueSyncReceiver : ValueSyncReceiver {
 
     private val valuesById = ConcurrentHashMap<UUID, Entry<*>>()
 
@@ -77,7 +90,7 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
                 continue
             }
             if (entry.clazz.isInstance(value.value)) {
-                entry.value = value.value
+                entry.state.value = value.value
             } else {
                 throw IllegalStateException("Failed to update value $value: Type mismatch. Expected ${entry.clazz} got ${value.value.javaClass}")
             }
@@ -92,7 +105,7 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
     }
 
     private fun <T: Any> getTypedValue(entry: Entry<T>): T? {
-        val value = entry.value ?: return null
+        val value = entry.state.value ?: return null
         return entry.clazz.cast(value)
     }
 
@@ -120,7 +133,7 @@ class SimpleValueSyncReceiver : ValueSyncReceiver {
     class Entry<T : Any>(
         val codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
         val clazz: Class<T>,
-        var value: Any? = null,
+        val state: MutableState<Any?> = mutableStateOf<Any?>(null, structuralEqualityPolicy()),
     )
 
 }

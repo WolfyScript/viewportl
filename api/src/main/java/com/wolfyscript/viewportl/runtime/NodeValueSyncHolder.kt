@@ -7,6 +7,11 @@ import com.wolfyscript.viewportl.ui.modifier.SyncedModifierData
 import com.wolfyscript.viewportl.ui.modifier.TypedModifier
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
+/**
+ * Stores the remote counterparts of each modifier of a [LayoutNode] on the server-side that can be synchronized with clients.
+ *
+ * Additionally, holds handles to the associated [com.wolfyscript.viewportl.ui.SyncSlot]s and disposes them when required.
+ */
 class NodeValueSyncHolder {
 
     private val slotHandles = mutableListOf<ValueProviderSyncIndex.Handle>()
