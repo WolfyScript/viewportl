@@ -21,7 +21,7 @@
     ],
     "client": [
       {
-        "value": "com.wolfyscript.viewportl.fabric.client.ViewportlClientFabricMod",
+        "value": "com.wolfyscript.viewportl.client.fabric.ViewportlClientFabricMod",
         "adapter": "kotlin"
       }
     ]
