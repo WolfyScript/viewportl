@@ -1,10 +1,10 @@
-package com.wolfyscript.viewportl.fabric.client.ui
+package com.wolfyscript.viewportl.client.fabric.ui
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
-import com.wolfyscript.viewportl.fabric.client.ui.graphics.ItemDisplayDrawer
-import com.wolfyscript.viewportl.fabric.client.ui.graphics.TextDrawer
-import com.wolfyscript.viewportl.fabric.client.ui.graphics.TextureDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.ItemDisplayDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.TextDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.TextureDrawer
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.modifier.*
 

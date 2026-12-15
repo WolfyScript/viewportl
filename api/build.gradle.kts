@@ -30,6 +30,10 @@ dependencies {
     minecraft(sharedLibs.minecraft)
 }
 
+loom {
+    splitEnvironmentSourceSets()
+}
+
 publishing {
     publications {
         create<MavenPublication>("lib") {

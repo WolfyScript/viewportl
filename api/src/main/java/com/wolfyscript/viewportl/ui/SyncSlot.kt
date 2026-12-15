@@ -15,7 +15,7 @@ import java.util.UUID
  * - Server side: [source] is registered in the value sync index under [uuid] (see
  *   [com.wolfyscript.viewportl.runtime.NodeValueSyncHolder]); [resolveProvider] returns [source].
  * - Client side: [codec] is registered for [uuid], and [resolveProvider] returns a
- *   receiver-bound [com.wolfyscript.viewportl.client.runtime.RemoteValueProvider] that reads the decoded value from the [ValueSyncReceiver].
+ *   receiver-bound [com.wolfyscript.viewportl.client.runtime.RemoteValueProvider] that reads the decoded value from the [com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver].
  *
  * The [codec] is code, not data: it never travels on the wire. The wire carries only [uuid]; each side
  * pairs the uuid with its own codec+clazz from this declaration. This is what lets third-party modifier
@@ -32,7 +32,7 @@ class SyncSlot<T : Any>(
     val valueType: ValueType<T> = ValueType(codec, clazz)
 
     /**
-     * Resolves the typed provider for the current side: on the client (a [ValueSyncReceiver] view) it
+     * Resolves the typed provider for the current side: on the client (a [com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver] view) it
      * returns a receiver-bound [com.wolfyscript.viewportl.client.runtime.RemoteValueProvider]; on the server it returns the reactive [source].
      */
     fun resolveProvider(view: View): ValueProvider<T> =

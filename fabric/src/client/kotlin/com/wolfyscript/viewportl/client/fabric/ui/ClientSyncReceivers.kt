@@ -1,8 +1,8 @@
-package com.wolfyscript.viewportl.fabric.client.ui
+package com.wolfyscript.viewportl.client.fabric.ui
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.fabric.ViewportlFabric
-import com.wolfyscript.viewportl.fabric.client.ViewportlClientFabric
+import com.wolfyscript.viewportl.client.fabric.ViewportlClientFabric
 import com.wolfyscript.viewportl.network.CloseCustomUI
 import com.wolfyscript.viewportl.network.CompositionBegin
 import com.wolfyscript.viewportl.network.CompositionClear

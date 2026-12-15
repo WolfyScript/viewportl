@@ -1,4 +1,4 @@
-package com.wolfyscript.viewportl.fabric.client.ui
+package com.wolfyscript.viewportl.client.fabric.ui
 
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.viewportl.network.CustomUIClose

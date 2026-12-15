@@ -1,9 +1,9 @@
-package com.wolfyscript.viewportl.fabric.client
+package com.wolfyscript.viewportl.client.fabric
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.fabric.ViewportlFabric
-import com.wolfyscript.viewportl.fabric.client.ui.ClientDrawers
-import com.wolfyscript.viewportl.fabric.client.ui.ClientSyncReceivers
+import com.wolfyscript.viewportl.client.fabric.ui.ClientDrawers
+import com.wolfyscript.viewportl.client.fabric.ui.ClientSyncReceivers
 import com.wolfyscript.viewportl.network.CustomUIPayloads
 import com.wolfyscript.viewportl.viewportl
 import net.fabricmc.api.ClientModInitializer

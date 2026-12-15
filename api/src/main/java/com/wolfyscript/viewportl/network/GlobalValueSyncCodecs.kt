@@ -12,19 +12,19 @@ object GlobalValueSyncCodecs {
 
     private val codecById = ConcurrentHashMap<UUID, StreamCodec<in RegistryFriendlyByteBuf, *>>()
 
-    internal fun registerCodec(id: UUID, codec: StreamCodec<in RegistryFriendlyByteBuf, *>) {
+    fun registerCodec(id: UUID, codec: StreamCodec<in RegistryFriendlyByteBuf, *>) {
         codecById[id] = codec
     }
 
-    internal fun unregisterCodec(id: UUID) {
+    fun unregisterCodec(id: UUID) {
         codecById.remove(id)
     }
 
-    internal fun clear(ids: Set<UUID>) {
+    fun clear(ids: Set<UUID>) {
         ids.forEach { codecById.remove(it) }
     }
 
-    internal fun getCodecById(id: UUID): StreamCodec<in RegistryFriendlyByteBuf, *>? {
+    fun getCodecById(id: UUID): StreamCodec<in RegistryFriendlyByteBuf, *>? {
         return codecById[id]
     }
 

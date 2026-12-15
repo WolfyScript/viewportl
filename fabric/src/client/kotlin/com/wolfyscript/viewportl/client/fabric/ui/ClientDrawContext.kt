@@ -1,4 +1,4 @@
-package com.wolfyscript.viewportl.fabric.client.ui
+package com.wolfyscript.viewportl.client.fabric.ui
 
 import com.wolfyscript.viewportl.ui.modifier.DrawBounds
 import net.minecraft.client.Minecraft

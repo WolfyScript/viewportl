@@ -12,6 +12,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.collections.iterator
 
 /**
  * Receives synced value updates on the client and caches the decoded values.
@@ -19,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 interface ValueSyncReceiver {
 
     /**
-     * Caches the decoded values of a [com.wolfyscript.viewportl.network.ValueUpdate].
+     * Caches the decoded values of a [ValueUpdate].
      *
      * When [refresh] is true, uuids that are not part of this batch are evicted (their codec and cached
      * value become stale). An uuid without a registered entry is skipped (the ValueSyncReady ack

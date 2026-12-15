@@ -1,7 +1,7 @@
-package com.wolfyscript.viewportl.fabric.client.ui.graphics
+package com.wolfyscript.viewportl.client.fabric.ui.graphics
 
 import com.mojang.blaze3d.platform.Window
-import com.wolfyscript.viewportl.fabric.client.ui.ClientDrawContext
+import com.wolfyscript.viewportl.client.fabric.ui.ClientDrawContext
 import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.DrawBounds
 import com.wolfyscript.viewportl.ui.modifier.TextModifierNode

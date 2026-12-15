@@ -24,6 +24,10 @@ plugins {
     alias(sharedLibs.plugins.fabric.loom)
 }
 
+loom {
+    splitEnvironmentSourceSets()
+}
+
 dependencies {
     api(project(":api"))
 

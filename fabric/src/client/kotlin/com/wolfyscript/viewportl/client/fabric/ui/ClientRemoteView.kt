@@ -1,4 +1,4 @@
-package com.wolfyscript.viewportl.fabric.client.ui
+package com.wolfyscript.viewportl.client.fabric.ui
 
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
