@@ -6,7 +6,7 @@ import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.*
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import io.netty.buffer.ByteBuf
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf

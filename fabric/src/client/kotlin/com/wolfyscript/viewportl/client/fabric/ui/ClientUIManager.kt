@@ -1,7 +1,6 @@
 package com.wolfyscript.viewportl.client.fabric.ui
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.Viewportl
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 
@@ -12,7 +11,7 @@ class ClientUIManager {
 
     fun getOrCreateRuntime(id: Long): ClientRemoteUIRuntime {
         return runtimes.computeIfAbsent(id) {
-            ClientRemoteUIRuntime(ScafallProvider.get().viewportl, coroutineContext, id)
+            ClientRemoteUIRuntime(Viewportl.get(), coroutineContext, id)
         }
     }
 

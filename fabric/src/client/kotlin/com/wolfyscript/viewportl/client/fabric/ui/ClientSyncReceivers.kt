@@ -1,7 +1,6 @@
 package com.wolfyscript.viewportl.client.fabric.ui
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.fabric.ViewportlFabric
+import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.client.fabric.ViewportlClientFabric
 import com.wolfyscript.viewportl.network.CloseCustomUI
 import com.wolfyscript.viewportl.network.CompositionBegin
@@ -17,7 +16,6 @@ import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
 import com.wolfyscript.viewportl.network.ValueSyncReady
 import com.wolfyscript.viewportl.network.ValueUpdate
-import com.wolfyscript.viewportl.viewportl
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 
@@ -97,7 +95,7 @@ object ClientSyncReceivers {
             if (player.uuid !in runtime.viewers) {
                 runtime.addViewer(player.uuid)
             }
-            val view = runtime.views[player.uuid] as? ClientRemoteView ?: return@registerGlobalReceiver
+            val view = runtime.views[player.uuid] ?: return@registerGlobalReceiver
 
             // Opening the screen must happen on the client thread
             mc.execute {
@@ -124,7 +122,7 @@ object ClientSyncReceivers {
     }
 
     private fun client(): ViewportlClientFabric? {
-        return (ScafallProvider.get().viewportl as? ViewportlFabric)?.client as? ViewportlClientFabric
+        return ViewportlClient.get() as? ViewportlClientFabric
     }
 
 }

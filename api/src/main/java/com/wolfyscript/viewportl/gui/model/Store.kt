@@ -2,7 +2,7 @@ package com.wolfyscript.viewportl.gui.model
 
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope

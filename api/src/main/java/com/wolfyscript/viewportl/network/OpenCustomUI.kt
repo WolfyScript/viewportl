@@ -1,7 +1,5 @@
 package com.wolfyscript.viewportl.network
 
-import com.wolfyscript.scafall.identifier.Key
-import com.wolfyscript.viewportl.viewportl
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec

@@ -1,8 +1,6 @@
 package com.wolfyscript.viewportl.gui.model
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
-import com.wolfyscript.viewportl.viewportl
 
 /**
  * A DataStore, that holds nested [DataStoreMaps][DataStoreMap].

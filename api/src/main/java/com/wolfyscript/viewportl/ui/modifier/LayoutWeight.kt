@@ -3,7 +3,7 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.ui.LayoutNode
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec

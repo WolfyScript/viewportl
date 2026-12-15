@@ -17,7 +17,7 @@ import com.wolfyscript.viewportl.ui.layout.dp
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.modifier.*
 import com.wolfyscript.viewportl.ui.viewProperties
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import net.kyori.adventure.text.Component

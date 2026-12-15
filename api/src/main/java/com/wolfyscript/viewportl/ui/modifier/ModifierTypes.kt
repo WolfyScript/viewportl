@@ -1,15 +1,15 @@
 package com.wolfyscript.viewportl.ui.modifier
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.scafall.registry.referenced
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.foundation.layout.IntrinsicHeightModifier
 import com.wolfyscript.viewportl.foundation.layout.IntrinsicWidthModifier
 import com.wolfyscript.viewportl.foundation.layout.IntrinsicsHeightModifierNode
 import com.wolfyscript.viewportl.foundation.layout.IntrinsicsWidthModifierNode
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 
 /**
  * Registry of all available modifier types in the Viewportl layout system.
@@ -41,7 +41,7 @@ object ModifierTypes {
     val text = create<TextModifier, TextModifierNode>("text")
 
     private inline fun <reified D: ModifierData<N>, reified N: ModifierNode> create(key: String): ValueReference<ModifierType<*, *>, ModifierType<D, N>> {
-        return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }
+        return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference { Viewportl.get().registries }
     }
 
 }

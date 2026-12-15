@@ -1,13 +1,13 @@
 package com.wolfyscript.viewportl.registry
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.RegistryKey
 import com.wolfyscript.scafall.registry.RegistryReference
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.ModifierType
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 
 object ViewportlRegistryTypes {
 
@@ -23,7 +23,7 @@ object ViewportlRegistryTypes {
      * Creates a new viewportl specific reference to the registry
      */
     private fun <T> create(registryKey: String): RegistryReference<T> {
-        return RegistryKey.of<T>(root, Key.viewportl(registryKey)).reference { ScafallProvider.get().viewportl.registries }
+        return RegistryKey.of<T>(root, Key.viewportl(registryKey)).reference { Viewportl.get().registries }
     }
 
 }

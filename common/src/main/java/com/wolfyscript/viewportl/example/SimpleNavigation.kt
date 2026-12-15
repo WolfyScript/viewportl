@@ -15,7 +15,7 @@ import com.wolfyscript.viewportl.ui.layout.dp
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.modifier.*
 import com.wolfyscript.viewportl.ui.viewProperties
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items

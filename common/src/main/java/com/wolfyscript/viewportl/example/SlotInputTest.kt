@@ -20,7 +20,7 @@ import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.foundation.Slot
 import com.wolfyscript.viewportl.gui.model.Store
 import com.wolfyscript.viewportl.gui.model.store
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 

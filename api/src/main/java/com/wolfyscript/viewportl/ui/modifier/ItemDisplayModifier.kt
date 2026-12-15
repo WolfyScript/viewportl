@@ -8,7 +8,7 @@ import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SourceValueProvider
 import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec

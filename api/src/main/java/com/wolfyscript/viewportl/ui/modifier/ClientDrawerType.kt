@@ -3,7 +3,7 @@ package com.wolfyscript.viewportl.ui.modifier
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 
 /**
  * A client-side drawer registered in the `client_drawers` registry

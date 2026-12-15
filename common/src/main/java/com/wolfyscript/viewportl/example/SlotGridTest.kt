@@ -18,7 +18,7 @@ import com.wolfyscript.viewportl.ui.modifier.fillMaxHeight
 import com.wolfyscript.viewportl.ui.modifier.fillMaxWidth
 import com.wolfyscript.viewportl.ui.modifier.height
 import com.wolfyscript.viewportl.ui.modifier.width
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 

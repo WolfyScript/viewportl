@@ -1,14 +1,14 @@
 package com.wolfyscript.viewportl.foundation
 
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.ValueReference
 import com.wolfyscript.scafall.registry.referenced
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.EmptyMeasurePolicyImpl
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicyType
 import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 
 /**
  * Registry of all available measure policy types in the Viewportl layout system.
@@ -30,7 +30,7 @@ object MeasurePolicies {
     val slot = create<MeasurePolicyType<SlotMeasurePolicy>>("slot")
 
     private inline fun <reified T: MeasurePolicyType<*>> create(key: String) : ValueReference<MeasurePolicyType<*>, T> {
-        return ViewportlRegistryTypes.measurePolicies.key.referenced<MeasurePolicyType<*>, T>(Key.viewportl(key)).reference { ScafallProvider.get().viewportl.registries }
+        return ViewportlRegistryTypes.measurePolicies.key.referenced<MeasurePolicyType<*>, T>(Key.viewportl(key)).reference { Viewportl.get().registries }
     }
 
 }

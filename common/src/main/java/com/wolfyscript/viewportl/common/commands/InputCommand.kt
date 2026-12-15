@@ -4,8 +4,8 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.wrappers.minecraft.wrap
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.runtime.SlotInputTarget
-import com.wolfyscript.viewportl.viewportl
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 
@@ -17,7 +17,7 @@ object InputCommand {
         dispatcher.register(
             Commands.literal("io")
                 .then(Commands.argument(INPUT_ARG, StringArgumentType.greedyString()).executes { ctx ->
-                    val viewportl = ScafallProvider.get().viewportl
+                    val viewportl = Viewportl.get()
                     val executor = ctx.source.player ?: return@executes 0
                     val args = StringArgumentType.getString(ctx, INPUT_ARG)
 
@@ -39,7 +39,7 @@ object InputCommand {
 
                     return@executes 1
                 }.suggests { ctx, builder ->
-                    val viewportl = ScafallProvider.get().viewportl
+                    val viewportl = Viewportl.get()
                     val executor = ctx.source.player ?: return@suggests builder.buildFuture()
                     val args = StringArgumentType.getString(ctx, INPUT_ARG)
 

@@ -6,11 +6,12 @@ import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.scheduler.Timer
+import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.example.Counter
 import com.wolfyscript.viewportl.example.SimpleNavigation
 import com.wolfyscript.viewportl.example.SlotGridTest
 import com.wolfyscript.viewportl.example.SlotInputTest
-import com.wolfyscript.viewportl.viewportl
+import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
@@ -32,7 +33,7 @@ object ExampleCommand {
                 Commands.literal("example")
                     .then(
                         Commands.argument(EXAMPLE_ID_ARG, IdentifierArgument.id()).executes { ctx ->
-                            val viewportl = ScafallProvider.get().viewportl
+                            val viewportl = Viewportl.get()
                             val executor = ctx.source.player ?: return@executes 0
                             val exampleId = IdentifierArgument.getId(ctx, EXAMPLE_ID_ARG).toKey()
 
