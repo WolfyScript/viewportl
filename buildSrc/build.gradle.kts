@@ -26,7 +26,6 @@ repositories {
     mavenCentral()
     mavenLocal()
     maven("https://artifacts.wolfyscript.com/artifactory/gradle-dev")
-    maven(url = "https://maven.pkg.jetbrains.space/public/p/compose/dev")
 }
 
 dependencies {
