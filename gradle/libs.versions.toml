@@ -1,5 +1,5 @@
 [versions]
-scafall = "1.0-alpha.4.0-SNAPSHOT"
+scafall = "1.0-alpha.5.0-SNAPSHOT"
 
 [libraries]
 scafall-core = { module = "com.wolfyscript.scafall.core:core", version.ref = "scafall" }
