@@ -18,11 +18,11 @@
 
 package com.wolfyscript.viewportl.paper
 
-import com.wolfyscript.viewportl.common.CommonViewportl
+import com.wolfyscript.viewportl.common.CommonSharedViewportl
 import org.bukkit.event.Listener
 import org.bukkit.plugin.Plugin
 
-class PaperViewportl(private val plugin: Plugin) : CommonViewportl(), Listener {
+class PaperViewportl(private val plugin: Plugin) : CommonSharedViewportl(), Listener {
 
     override fun onInit() {
 

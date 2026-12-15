@@ -1,6 +1,5 @@
 package com.wolfyscript.viewportl.ui
 
-import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.runtime.View
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -35,10 +34,7 @@ class SyncSlot<T : Any>(
      * Resolves the typed provider for the current side: on the client (a [com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver] view) it
      * returns a receiver-bound [com.wolfyscript.viewportl.client.runtime.RemoteValueProvider]; on the server it returns the reactive [source].
      */
-    fun resolveProvider(view: View): ValueProvider<T> =
-        (view as? ValueSyncReceiver)?.remoteValueProvider(uuid, valueType)
-            ?: source
-            ?: throw IllegalStateException("No source provider for sync value $uuid")
+    fun resolveProvider(view: View): ValueProvider<T> = view.resolveValueProvider(this)
 
     companion object {
 

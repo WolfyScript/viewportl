@@ -1,17 +1,11 @@
 package com.wolfyscript.viewportl.network
 
-import net.fabricmc.fabric.api.serialization.v1.MoreCodecs
-import net.fabricmc.fabric.impl.serialization.SpecialCodecs
-import net.kyori.adventure.text.TextComponent
-import net.kyori.adventure.text.serializer.ComponentEncoder
-import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
-import net.minecraft.util.ExtraCodecs
 
 /**
  * S2C: Carries the current [ViewProperties][com.wolfyscript.viewportl.ui.ViewProperties]

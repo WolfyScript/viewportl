@@ -1,14 +1,19 @@
 package com.wolfyscript.viewportl.spigot
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.scafall.identifier.Key
+import com.wolfyscript.scafall.loader.module.StandaloneInternalBootstrap
+import com.wolfyscript.viewportl.Viewportl
 import org.bukkit.plugin.java.JavaPlugin
 
 class SpigotLoaderPlugin : JavaPlugin() {
 
-    val viewportl = ScafallProvider.get().platformManager.registerModule(
-        Key.key("scafall", "viewportl")
-    ) { SpigotViewportl(this) }
+    private val bootstrap = object : StandaloneInternalBootstrap<Viewportl>(
+        Viewportl,
+        Viewportl::class.java,
+        classLoader
+    ){}
+    val viewportl = bootstrap.loadModule {
+        SpigotViewportl(this)
+    }
 
     override fun onLoad() {
         viewportl.initServer()

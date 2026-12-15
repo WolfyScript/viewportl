@@ -18,13 +18,12 @@
 
 package com.wolfyscript.viewportl.common
 
-import com.wolfyscript.scafall.loader.module.BasicModule
+import com.wolfyscript.scafall.loader.module.BasicSharedModule
 import com.wolfyscript.viewportl.Viewportl
-import com.wolfyscript.viewportl.client.ViewportlClient
 import com.wolfyscript.viewportl.ViewportlServer
 import com.wolfyscript.viewportl.common.registry.CommonViewportlRegistries
 
-abstract class CommonViewportl : Viewportl, BasicModule<ViewportlServer, ViewportlClient>() {
+abstract class CommonSharedViewportl : Viewportl, BasicSharedModule<ViewportlServer>() {
 
     override val registries: CommonViewportlRegistries = CommonViewportlRegistries(this)
 

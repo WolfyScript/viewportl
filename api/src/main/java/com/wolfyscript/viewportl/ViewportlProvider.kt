@@ -7,10 +7,7 @@ const val VIEWPORTL_NAMESPACE = "viewportl"
 
 val Scafall.viewportl: Viewportl
     get() {
-        return this.platformManager.getImplementationModule(
-            Key.scafall(VIEWPORTL_NAMESPACE),
-            Viewportl::class.java
-        ) ?: throw IllegalStateException("Viewportl not initialized!")
+        return Viewportl.get()
     }
 
 fun Key.Companion.viewportl(value: String): Key = Key.key(VIEWPORTL_NAMESPACE, value)

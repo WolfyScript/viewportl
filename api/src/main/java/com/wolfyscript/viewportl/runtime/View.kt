@@ -1,7 +1,8 @@
 package com.wolfyscript.viewportl.runtime
 
 import com.wolfyscript.viewportl.ui.Node
-import com.wolfyscript.viewportl.ui.ValuePhase
+import com.wolfyscript.viewportl.ui.SyncSlot
+import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.ui.ViewProperties
 import kotlinx.coroutines.CoroutineScope
 import java.util.UUID
@@ -37,5 +38,7 @@ interface View : CoroutineScope {
      * Closes this view, releasing its composition and resources.
      */
     fun close()
+
+    fun <T: Any> resolveValueProvider(slot: SyncSlot<T>): ValueProvider<T>
 
 }

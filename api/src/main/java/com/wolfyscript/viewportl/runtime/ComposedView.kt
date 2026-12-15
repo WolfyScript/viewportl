@@ -382,6 +382,10 @@ class ComposedView(
         recomposer.close()
     }
 
+    override fun <T : Any> resolveValueProvider(slot: SyncSlot<T>): ValueProvider<T> {
+        return slot.source ?: throw IllegalStateException("No source provider for sync value ${slot.uuid}")
+    }
+
 }
 
 /**

@@ -16,6 +16,8 @@ import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
+import com.wolfyscript.viewportl.ui.SyncSlot
+import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.ui.ViewProperties
 import com.wolfyscript.viewportl.ui.prepareDrawTree
 import com.wolfyscript.viewportl.ui.layout.Constraints
@@ -237,6 +239,10 @@ class ClientRemoteView(
         // Dispatch the writes of this batch, so the apply observer can decide whether the
         // layout or the draw-preparation pass must re-run (see registerSnapshotApplyObserver).
         Snapshot.sendApplyNotifications()
+    }
+
+    override fun <T : Any> resolveValueProvider(slot: SyncSlot<T>): ValueProvider<T> {
+        return remoteValueProvider(slot.uuid, slot.valueType)
     }
 
     // -----------------------------------------------------------------
