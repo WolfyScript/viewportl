@@ -36,8 +36,6 @@ dependencies {
     paperweight.paperDevBundle(sharedLibs.versions.papermc.get())
 }
 
-paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
-
 fun archiveName(): String {
     return "${rootProject.name}-${project.version}-${project.name}-${sharedLibs.versions.minecraft.get()}"
 }
