@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.fabric
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.loader.module.StandaloneInternalBootstrap
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.common.commands.ViewportlCommands
@@ -27,7 +27,7 @@ class ViewportlFabricMod : ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register { mcServer ->
             logger.info("[Viewportl] Server starting")
 
-            ScafallProvider.whenReady {
+            Scafall.whenReady {
                 it.onServerAvailable {
                     logger.info("[Viewportl] Init viewportl server...")
                     viewportl.initServer(mcServer)

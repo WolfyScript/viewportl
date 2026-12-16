@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.spigot.gui.inventorygui.rendering
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.runtime.GuiHolder
 import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
@@ -38,7 +38,7 @@ class SpigotInvUIRenderer : SpigotLikeInvUIRenderer() {
         }
         holder.setActiveInventory(inventory)
         if (inventory != null) {
-            ScafallProvider.get().scheduler.sync(ScafallProvider.get()) {
+            Scafall.get().scheduler.sync(Scafall.get()) {
                 runtime.viewers.forEach {
                     Bukkit.getPlayer(it)?.openInventory(inventory!!)
                 }

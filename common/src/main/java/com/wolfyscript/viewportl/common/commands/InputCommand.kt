@@ -2,7 +2,7 @@ package com.wolfyscript.viewportl.common.commands
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.wrappers.minecraft.wrap
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.runtime.SlotInputTarget
@@ -23,7 +23,7 @@ object InputCommand {
 
                     viewportl.server?.guiManager?.getViewRuntime(executor.uuid)?.let { runtime ->
                         (runtime.views[executor.uuid] as? SlotInputTarget)?.let { target ->
-                            ScafallProvider.get().scheduler.sync(ScafallProvider.get()) {
+                            Scafall.get().scheduler.sync(Scafall.get()) {
                                 target.onTextInput?.run(
                                     executor.wrap(),
                                     runtime,

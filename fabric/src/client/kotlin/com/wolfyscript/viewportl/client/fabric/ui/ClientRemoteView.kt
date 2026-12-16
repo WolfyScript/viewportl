@@ -2,7 +2,7 @@ package com.wolfyscript.viewportl.client.fabric.ui
 
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.client.runtime.SnapshotValueSyncReceiver
 import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.network.CompositionViewProperties
@@ -130,7 +130,7 @@ class ClientRemoteView(
     fun handleNewNode(nodeProps: LayoutNodeProperties) {
         val node = nodeProps.createLayoutNode(this)
         if (nodes.putIfAbsent(node.id, node) != null) {
-            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: new node payload for already-registered id {}", node.id)
+            Scafall.get().logger.warn("[ClientView@$viewer] Desync: new node payload for already-registered id {}", node.id)
         }
     }
 
@@ -141,7 +141,7 @@ class ClientRemoteView(
     fun handleUpdateNode(nodeProps: LayoutNodeProperties) {
         val existing = nodes[nodeProps.nodeId]
         if (existing == null) {
-            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", nodeProps.nodeId)
+            Scafall.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", nodeProps.nodeId)
             return
         }
         synchronized(treeLock) {
@@ -160,7 +160,7 @@ class ClientRemoteView(
         val parent = nodes[parentId]
         val child = nodes[childId]
         if (parent == null || child == null) {
-            ScafallProvider.get().logger.warn(
+            Scafall.get().logger.warn(
                 "[ClientView@$viewer] Desync: insert payload for unknown node (parent={}, child={})",
                 parentId, childId
             )
@@ -183,7 +183,7 @@ class ClientRemoteView(
     fun handleRemoveNodes(parentId: Long, index: Int, count: Int) {
         val parent = nodes[parentId]
         if (parent == null) {
-            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: remove payload for unknown node id {}", parentId)
+            Scafall.get().logger.warn("[ClientView@$viewer] Desync: remove payload for unknown node id {}", parentId)
             return
         }
         synchronized(treeLock) {
@@ -198,7 +198,7 @@ class ClientRemoteView(
     fun handleMoveNodes(parentId: Long, from: Int, to: Int, count: Int) {
         val parent = nodes[parentId]
         if (parent == null) {
-            ScafallProvider.get().logger.warn("[ClientView@$viewer] Desync: move payload for unknown node id {}", parentId)
+            Scafall.get().logger.warn("[ClientView@$viewer] Desync: move payload for unknown node id {}", parentId)
             return
         }
         synchronized(treeLock) {
@@ -325,7 +325,7 @@ class ClientRemoteView(
             try {
                 measureAndPlace()
             } catch (e: Exception) {
-                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during layout", e)
+                Scafall.get().logger.error("[ClientView@$viewer] Error during layout", e)
                 readStatesOnLayout.clear()
             }
         }
@@ -341,7 +341,7 @@ class ClientRemoteView(
             try {
                 prepareDrawTree(root)
             } catch (e: Exception) {
-                ScafallProvider.get().logger.error("[ClientView@$viewer] Error during draw preparation", e)
+                Scafall.get().logger.error("[ClientView@$viewer] Error during draw preparation", e)
                 readStatesOnDraw.clear()
             }
         }

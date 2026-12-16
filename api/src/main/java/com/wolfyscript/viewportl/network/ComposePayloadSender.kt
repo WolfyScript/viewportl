@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.network
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import java.util.UUID
@@ -17,7 +17,7 @@ import java.util.UUID
 object ComposePayloadSender {
 
     fun send(viewer: UUID, payload: CustomPacketPayload) {
-        ScafallProvider.get().server?.minecraftServer?.playerList
+        Scafall.get().server?.minecraftServer?.playerList
             ?.getPlayer(viewer)
             ?.let { player ->
                 ServerPlayNetworking.send(player, payload)

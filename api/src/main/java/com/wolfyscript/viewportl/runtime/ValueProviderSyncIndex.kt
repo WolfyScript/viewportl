@@ -1,7 +1,7 @@
 package com.wolfyscript.viewportl.runtime
 
 import androidx.compose.runtime.snapshots.Snapshot
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.network.ValueUpdate
 import com.wolfyscript.viewportl.ui.ValueProvider
@@ -61,7 +61,7 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     }
 
     internal fun syncValuesWithReceiver(playerId: UUID) {
-        val minecraftServer = ScafallProvider.get().server?.minecraftServer
+        val minecraftServer = Scafall.get().server?.minecraftServer
         val player = minecraftServer?.playerList?.getPlayer(playerId)
         if (player !is ServerPlayer) {
             return

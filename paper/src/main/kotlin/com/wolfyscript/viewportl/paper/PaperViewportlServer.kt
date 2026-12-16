@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.paper
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.ViewportlServer
 import com.wolfyscript.viewportl.common.commands.ViewportlCommands
@@ -19,7 +19,7 @@ class PaperViewportlServer(val viewportl: Viewportl, val plugin: Plugin) : Viewp
     override fun onLoad() {
         Bukkit.getPluginManager().registerEvents(InventoryUIListener(), plugin)
 
-        ScafallProvider.get().server?.minecraftServer?.commands?.dispatcher?.let {
+        Scafall.get().server?.minecraftServer?.commands?.dispatcher?.let {
             ViewportlCommands.register(it)
         }
     }

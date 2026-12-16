@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.fabric.server.ui.inventory
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.common.gui.inventoryui.rendering.InvUIRenderer
 import com.wolfyscript.viewportl.fabric.inject.OpenInventoryUIExt
 import com.wolfyscript.viewportl.fabric.server.ui.CustomUIContainer
@@ -53,7 +53,7 @@ class SSRInventoryUIRenderer : InvUIRenderer<SSRInventoryUIRenderContext>(SSRInv
         val finalTitle = view.properties.title.component ?: Component.text("Inventory UI")
         container = CustomUIContainer(view.properties.dimensions.inventorySize, view, runtime, finalTitle)
 
-        ScafallProvider.get().server?.minecraftServer?.playerList?.let { playerList ->
+        Scafall.get().server?.minecraftServer?.playerList?.let { playerList ->
             playerList.getPlayer(view.viewer)?.let { player ->
                 (player as OpenInventoryUIExt).`viewportl$openUIContainer`(container)
             }

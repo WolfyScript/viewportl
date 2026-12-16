@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.network
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
@@ -45,7 +45,7 @@ class ValueUpdate(
                         val key = UUIDUtil.STREAM_CODEC.decode(input)
                         val codec = GlobalValueSyncCodecs.getCodecById(key)
                         if (codec == null) {
-                            ScafallProvider.get().logger.warn(
+                            Scafall.get().logger.warn(
                                 "[ValueSync] No codec registered for value uuid {}; skipping", key
                             )
                             continue

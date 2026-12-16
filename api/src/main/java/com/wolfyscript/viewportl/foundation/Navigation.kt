@@ -2,7 +2,7 @@ package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.gui.model.*
 import com.wolfyscript.viewportl.identifier.viewportl
@@ -41,11 +41,11 @@ private fun NavigationRoot(
     paths: @DisallowComposableCalls NavPathBuilderScope.() -> Unit,
 ) {
     val scope = remember(paths) {
-        ScafallProvider.get().logger.info("Recalculating NavigationRoot paths: $paths")
+        Scafall.get().logger.info("Recalculating NavigationRoot paths: $paths")
         NavPathBuilderScope().also { paths(it) }
     }
     val keysInBackstack = remember(backstack) {
-        ScafallProvider.get().logger.info("Recalculating keys in backstack: $backstack")
+        Scafall.get().logger.info("Recalculating keys in backstack: $backstack")
         backstack.map { it }.toSet()
     }
     val lastKey = backstack.lastOrNull() ?: return

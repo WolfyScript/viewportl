@@ -1,7 +1,6 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.ComposeNodeLifecycleCallback
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
 import com.wolfyscript.viewportl.runtime.NodeValueSyncHolder

@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.fabric.server.ui.inventory
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.fabric.server.ui.CustomUIContainer
 import com.wolfyscript.viewportl.ui.layout.Offset
@@ -25,7 +25,7 @@ class SSRInventoryCacheDrawScope(
         if (slot < container.size) {
             container.setItem(slot, stack.unwrap())
         } else {
-            ScafallProvider.get().logger.warn("Skipping out of bounds slot: $slot")
+            Scafall.get().logger.warn("Skipping out of bounds slot: $slot")
         }
     }
 

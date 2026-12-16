@@ -1,7 +1,5 @@
 package com.wolfyscript.viewportl.ui
 
-import com.wolfyscript.scafall.ScafallProvider
-import com.wolfyscript.viewportl.Viewportl
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.Offset
 

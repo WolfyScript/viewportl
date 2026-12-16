@@ -3,7 +3,7 @@ package com.wolfyscript.viewportl.runtime
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.foundation.MeasurePolicies
@@ -225,7 +225,7 @@ class ComposedView(
     private fun startRecomposerImmediate() {
         launch {
             recomposer.runRecomposeAndApplyChanges()
-            ScafallProvider.get().logger.info("[View@$viewer] Stop recomposition")
+            Scafall.get().logger.info("[View@$viewer] Stop recomposition")
         }
     }
 
@@ -255,7 +255,7 @@ class ComposedView(
                     }
                 }
             } while (job.isActive)
-            ScafallProvider.get().logger.info("[View@$viewer] Stop frame listener")
+            Scafall.get().logger.info("[View@$viewer] Stop frame listener")
         }
     }
 
@@ -323,7 +323,7 @@ class ComposedView(
             try {
                 measureAndPlace()
             } catch (e: Exception) {
-                ScafallProvider.get().logger.error("[View@$viewer] Error during layout", e)
+                Scafall.get().logger.error("[View@$viewer] Error during layout", e)
                 readStatesOnLayout.clear()
             }
         }
@@ -340,7 +340,7 @@ class ComposedView(
             try {
                 renderer.render(this, root)
             } catch (e: Exception) {
-                ScafallProvider.get().logger.error(
+                Scafall.get().logger.error(
                     "[View@$viewer] Error during render (renderer: $renderer)",
                     e
                 )

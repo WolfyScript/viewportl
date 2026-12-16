@@ -3,7 +3,7 @@ package com.wolfyscript.viewportl.client.runtime
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.network.GlobalValueSyncCodecs
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.network.ValueUpdate
@@ -85,7 +85,7 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
         for ((id, value) in values) {
             val entry = valuesById[id]
             if (entry == null) {
-                ScafallProvider.get().logger.warn(
+                Scafall.get().logger.warn(
                     "[SimpleValueSyncReceiver] No codec registered for value uuid {}; skipping", id
                 )
                 continue

@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.spigotlike.gui.inventoryui.rendering
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.spigot.api.wrappers.utils.unwrapSpigot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.ui.layout.Offset
@@ -24,7 +24,7 @@ class CacheInventoryDrawScope(
         if (slot < inventory.size) {
             inventory.setItem(slot, stack.unwrapSpigot())
         } else {
-            ScafallProvider.get().logger.warn("Skipping out of bounds slot: $slot")
+            Scafall.get().logger.warn("Skipping out of bounds slot: $slot")
         }
     }
 

@@ -1,7 +1,6 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.AbstractApplier
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.viewportl.runtime.CompositionSync
 
 /**

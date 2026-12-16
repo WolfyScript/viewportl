@@ -1,6 +1,6 @@
 package com.wolfyscript.viewportl.gui.model
 
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.identifier.viewportl
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -21,7 +21,7 @@ abstract class Store {
 
     // Without this, uncaught exceptions would be hidden and never printed to the logger
     private val exceptionHandler: CoroutineExceptionHandler = CoroutineExceptionHandler { context, throwable ->
-        ScafallProvider.get().logger.error("[Store@${this::class.simpleName}] An error occurred in coroutine ${context[CoroutineName] ?: ""}", throwable)
+        Scafall.get().logger.error("[Store@${this::class.simpleName}] An error occurred in coroutine ${context[CoroutineName] ?: ""}", throwable)
     }
     protected val storeCoroutineScope: CoroutineScope
         get() {

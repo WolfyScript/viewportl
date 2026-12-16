@@ -18,8 +18,6 @@
 
 package com.wolfyscript.viewportl
 
-import com.wolfyscript.scafall.Scafall
-import com.wolfyscript.scafall.ScafallProvider
 import com.wolfyscript.scafall.loader.AbstractInstanceProvider
 import com.wolfyscript.scafall.loader.module.Module
 import com.wolfyscript.scafall.loader.module.ServerHolder
@@ -30,9 +28,6 @@ import org.jetbrains.annotations.ApiStatus
 interface Viewportl : Module, ServerHolder<ViewportlServer> {
 
     companion object ViewportlProvider : AbstractInstanceProvider<Viewportl>()
-
-    val scafall: Scafall
-        get() = ScafallProvider.get()
 
     val registries: ViewportlRegistries
 

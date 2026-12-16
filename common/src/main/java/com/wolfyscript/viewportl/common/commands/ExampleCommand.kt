@@ -2,7 +2,7 @@ package com.wolfyscript.viewportl.common.commands
 
 import androidx.compose.runtime.Composable
 import com.mojang.brigadier.CommandDispatcher
-import com.wolfyscript.scafall.ScafallProvider
+import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.scheduler.Timer
@@ -37,7 +37,7 @@ object ExampleCommand {
                             val executor = ctx.source.player ?: return@executes 0
                             val exampleId = IdentifierArgument.getId(ctx, EXAMPLE_ID_ARG).toKey()
 
-                            ScafallProvider.get().scheduler.async(ScafallProvider.get(), timer = Timer.amount(1, 0)) {
+                            Scafall.get().scheduler.async(Scafall.get(), timer = Timer.amount(1, 0)) {
                                 val runtime = viewportl.server!!.guiManager.getViewRuntime(executor.uuid)
                                 runtime.addViewer(executor.uuid)
                                 runtime.setContent(examples[exampleId] ?: {})
