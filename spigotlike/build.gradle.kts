@@ -27,7 +27,7 @@ description = "viewportl-spigot"
 
 dependencies {
     implementation(sharedLibs.scafall.spigot)
-    api(project(":common"))
+    api(projects.common)
 
     paperweight.paperDevBundle(sharedLibs.versions.papermc.get())
 }

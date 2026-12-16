@@ -28,8 +28,12 @@ loom {
     splitEnvironmentSourceSets()
 }
 
+evaluationDependsOn(projects.api.path)
+val loaderApiClientSource = project(projects.api.path).sourceSets["client"].output
+
 dependencies {
-    api(project(":api"))
+    api(projects.api)
+    "clientImplementation"(loaderApiClientSource)
 
     minecraft(sharedLibs.minecraft)
     implementation(sharedLibs.fabric.api)

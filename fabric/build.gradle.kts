@@ -10,16 +10,7 @@ plugins {
     alias(sharedLibs.plugins.shadow)
 }
 
-dependencies {
-    api(project(":api"))
-    implementation(sharedLibs.scafall.loader)
-    api(project(":common"))
-
-    minecraft(sharedLibs.minecraft)
-    implementation(sharedLibs.adventure.platform.fabric)
-    implementation(sharedLibs.fabric.loader)
-    implementation(sharedLibs.fabric.api)
-}
+evaluationDependsOn(projects.common.path)
 
 loom {
     splitEnvironmentSourceSets()
@@ -30,6 +21,23 @@ loom {
             sourceSet("client")
         }
     }
+}
+
+val loaderApiClientSource = project(projects.api.path).sourceSets["client"].output
+val loaderCommonClientSource = project(projects.common.path).sourceSets["client"].output
+
+dependencies {
+    api(projects.api)
+    implementation(sharedLibs.scafall.loader)
+    api(projects.common)
+
+    "clientImplementation"(loaderApiClientSource)
+    "clientImplementation"(loaderCommonClientSource)
+
+    minecraft(sharedLibs.minecraft)
+    implementation(sharedLibs.adventure.platform.fabric)
+    implementation(sharedLibs.fabric.loader)
+    implementation(sharedLibs.fabric.api)
 }
 
 tasks {

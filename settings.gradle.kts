@@ -18,6 +18,8 @@
 
 rootProject.name = "viewportl"
 
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 dependencyResolutionManagement {
     repositories {
 //        mavenLocal()

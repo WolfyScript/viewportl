@@ -30,8 +30,8 @@ description = "viewportl-spigot"
 dependencies {
     implementation(sharedLibs.scafall.spigot)
     implementation(sharedLibs.scafall.loader)
-    api(project(":common"))
-    implementation(project(":spigotlike"))
+    api(projects.common)
+    implementation(projects.spigotlike)
 
     paperweight.paperDevBundle(sharedLibs.versions.papermc.get())
 }
