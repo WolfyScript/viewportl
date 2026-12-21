@@ -16,6 +16,11 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         private set
 
     override var outerPosition: Offset = Offset.Zero
+    override val width: Dp
+        get() = outerCoordinateSystem.width
+    override val height: Dp
+        get() = outerCoordinateSystem.height
+
     private var sizeOffset: Offset = Offset.Zero
 
     override var absoluteOffset: Offset = Offset.Zero
@@ -30,13 +35,9 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
             field = value
 
             if (previous != value) {
-                onMeasureChange()
+                onInnerMeasureChange()
             }
         }
-    override var width: Dp = Dp.Zero
-        private set
-    override var height: Dp = Dp.Zero
-        private set
 
     override val scopeData: Any?
         get() {
@@ -119,11 +120,11 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
         node.modifierStack.onLayoutChange()
     }
 
-    fun onMeasureChange() {
-        // TODO: move to a fun together with the same logic for LayoutModifiers
-        width = measurements.width.coerceIn(incomingConstraints.minWidth, incomingConstraints.maxWidth)
-        height = measurements.height.coerceIn(incomingConstraints.minHeight, incomingConstraints.maxHeight)
-        sizeOffset = Offset((width - measurements.width) / 2, (height - measurements.height) / 2)
+    fun onInnerMeasureChange() {
+        // TODO: is this centering still needed?
+//        width = outerCoordinateSystem.width // measurements.width.coerceIn(incomingConstraints.minWidth, incomingConstraints.maxWidth)
+//        height = outerCoordinateSystem.height // measurements.height.coerceIn(incomingConstraints.minHeight, incomingConstraints.maxHeight)
+//        sizeOffset = Offset((width - measurements.width) / 2, (height - measurements.height) / 2)
 
         innerCoordinateSystem.width = measurements.width
         innerCoordinateSystem.height = measurements.height
