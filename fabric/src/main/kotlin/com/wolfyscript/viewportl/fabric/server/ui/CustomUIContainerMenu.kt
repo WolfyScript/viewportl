@@ -151,7 +151,7 @@ fun getMenuType(size: Int): MenuType<*> {
  * Wraps the specified [slot] to support custom [com.wolfyscript.viewportl.ui.modifier.SlotInputModifier] behaviour
  * and prevent any other interactions in the [CustomUIContainerMenu] by default.
  */
-class CustomUISlot(val slot: Slot) : Slot(slot.container, slot.index, slot.x, slot.y) {
+class CustomUISlot(val slot: Slot) : Slot(slot.container, slot.index, slot.x, slot.y, slot.section) {
 
     init {
         require(slot.container is CustomUIContainer)

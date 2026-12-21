@@ -15,6 +15,7 @@ import com.wolfyscript.viewportl.identifier.viewportl
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.IdentifierArgument
+import net.minecraft.commands.suggestions.SuggestionProviders
 
 object ExampleCommand {
 
@@ -45,12 +46,12 @@ object ExampleCommand {
                             }
 
                             return@executes 1
-                        }.suggests { context, builder ->
+                        }.suggests(SuggestionProviders.serverOnly { server, context, builder ->
                             for (key in examples.keys) {
                                 builder.suggest(key.toString())
                             }
-                            return@suggests builder.buildFuture()
-                        }
+                            return@serverOnly builder.buildFuture()
+                        })
                     )
             )
         )

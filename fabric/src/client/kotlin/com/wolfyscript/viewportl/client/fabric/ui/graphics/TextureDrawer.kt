@@ -4,7 +4,7 @@ import com.wolfyscript.viewportl.client.fabric.ui.ClientDrawContext
 import com.wolfyscript.viewportl.ui.modifier.ClientDrawerType
 import com.wolfyscript.viewportl.ui.modifier.DrawBounds
 import com.wolfyscript.viewportl.ui.modifier.TextureModifierNode
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 
 object TextureDrawer : ClientDrawerType<ClientDrawContext, TextureModifierNode> {
 
@@ -16,7 +16,7 @@ object TextureDrawer : ClientDrawerType<ClientDrawContext, TextureModifierNode> 
         val hovered = context.isHovered(bounds)
         val location = (if (hovered) modifier.focused else modifier.enabled).toMc()
         context.extractor.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             location,
             context.screenX(bounds),
             context.screenY(bounds),

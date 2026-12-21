@@ -19,7 +19,7 @@ class PaperViewportlServer(val viewportl: Viewportl, val plugin: Plugin) : Viewp
     override fun onLoad() {
         Bukkit.getPluginManager().registerEvents(InventoryUIListener(), plugin)
 
-        Scafall.get().server?.minecraftServer?.commands?.dispatcher?.let {
+        Scafall.get().server?.minecraftServer?.commands?.upstreamDispatcher?.let {
             ViewportlCommands.register(it)
         }
     }
