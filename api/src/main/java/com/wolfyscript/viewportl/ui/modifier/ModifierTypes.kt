@@ -25,7 +25,7 @@ object ModifierTypes {
     val clickable = create<ClickableModifier, ClickableModifierNode>("clickable")
     val inventoryDraw = create<InventoryDrawModifierData<InventoryDrawModifierNode>, InventoryDrawModifierNode>("inventory_draw")
     val layout = create<LayoutModifierData, LayoutModifierNode>("layout")
-    val slot = create<SlotInputModifier<SlotInputModifierNode>, SlotInputModifierNode>("slot")
+    val slot = create<SlotInputModifier, SlotInputModifierNode>("slot")
     val scrollSelect = create<ScrollSelectableModifier, ScrollSelectableModifierNode>("scroll_select")
 
     // values only

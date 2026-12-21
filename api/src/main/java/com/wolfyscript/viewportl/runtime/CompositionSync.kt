@@ -71,6 +71,7 @@ class CompositionSync(
         active = true
         view.addNodeChangeObserver(this)
         ComposePayloadSender.send(view.viewer, CompositionInit(view.runtime.id, view.root.toLayoutProperty()))
+        view.sendViewProperties()
         // The root's content was already delivered with the
         // CompositionInit[com.wolfyscript.viewportl.network.CompositionInit] payload,
         // so it counts as sent: its further content changes are relayed as

@@ -115,7 +115,6 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
         codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
         clazz: Class<T>,
     ) {
-        GlobalValueSyncCodecs.registerCodec(id, codec)
         valuesById.compute(id) { _, existing ->
             if (existing != null && existing.clazz == clazz) existing else Entry(codec, clazz)
         }

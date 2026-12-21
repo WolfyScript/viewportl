@@ -145,10 +145,10 @@ interface TextModifier : ModifierData<TextModifierNode>, SyncedModifierData<Text
         internal val VALUE_TYPE = ValueType(ComponentSerialization.STREAM_CODEC, Component::class.java)
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextModifier> = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, { it.scale.uuid },
-            UUIDUtil.STREAM_CODEC, { it.value.uuid },
-        ) { scaleId, valueId ->
-            TextModifierDataImpl(SyncSlot.remote(scaleId, SCALE_TYPE), SyncSlot.remote(valueId, VALUE_TYPE))
+            SyncSlot.codec(SCALE_TYPE), { it.scale },
+            SyncSlot.codec(VALUE_TYPE), { it.value },
+        ) { scale, value ->
+            TextModifierDataImpl(scale, value)
         }
     }
 

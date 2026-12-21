@@ -1,7 +1,9 @@
 package com.wolfyscript.viewportl.ui
 
+import com.wolfyscript.viewportl.network.GlobalValueSyncCodecs
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.runtime.View
+import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import java.util.UUID
@@ -37,6 +39,24 @@ class SyncSlot<T : Any>(
     fun resolveProvider(view: View): ValueProvider<T> = view.resolveValueProvider(this)
 
     companion object {
+
+        fun <T: Any> codec(type: ValueType<T>) : StreamCodec<in RegistryFriendlyByteBuf, SyncSlot<T>> {
+            return object : StreamCodec<RegistryFriendlyByteBuf, SyncSlot<T>> {
+
+                override fun encode(output: RegistryFriendlyByteBuf, value: SyncSlot<T>) {
+                    UUIDUtil.STREAM_CODEC.encode(output, value.uuid)
+                }
+
+                override fun decode(input: RegistryFriendlyByteBuf): SyncSlot<T> {
+                    val uuid = UUIDUtil.STREAM_CODEC.decode(input)
+                    // Register them here for now. It just works!
+                    // The GlobalValueSyncCodecs should be modified by the network thread only anyway (except for clear) and is using a concurrent map, so this is safe.
+                    GlobalValueSyncCodecs.registerCodec(uuid, type.codec)
+                    return remote(uuid, type)
+                }
+            }
+
+        }
 
         /**
          * Server side: fresh uuid + reactive [source]. The value type is declared by [codec] and the

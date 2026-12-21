@@ -33,12 +33,12 @@ interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, SyncedMod
         val ID: Identifier = Key.viewportl("modifier/item_display").toMc()
         val TYPE: CustomPacketPayload.Type<ItemDisplayModifier> = CustomPacketPayload.Type(ID)
 
-        internal val STACK_TYPE = ValueType(ItemStack.STREAM_CODEC, ItemStack::class.java)
+        internal val STACK_TYPE = ValueType(ItemStack.OPTIONAL_STREAM_CODEC, ItemStack::class.java)
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ItemDisplayModifier> = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, { it.stack.uuid },
-        ) { stackId ->
-            ItemDisplayModifierDataImpl(SyncSlot.remote(stackId, STACK_TYPE))
+            SyncSlot.codec(STACK_TYPE), ItemDisplayModifier::stack,
+        ) { stack ->
+            ItemDisplayModifierDataImpl(stack)
         }
     }
 

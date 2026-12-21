@@ -16,6 +16,7 @@ import com.wolfyscript.viewportl.runtime.UIRuntime
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
+import com.wolfyscript.viewportl.ui.SourceValueProvider
 import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.ui.ViewProperties
@@ -26,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
+import net.minecraft.world.item.ItemStack
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
@@ -69,6 +71,8 @@ class ClientRemoteView(
     private var _properties: ViewProperties = DefaultViewProperties
     override val properties: ViewProperties
         get() = _properties
+
+    private var cursor: ValueProvider<ItemStack> = SourceValueProvider { ItemStack.EMPTY }
 
     private val job = Job(runtime.coroutineContext[Job])
     override val coroutineContext: CoroutineContext = runtime.coroutineContext + job
@@ -223,7 +227,7 @@ class ClientRemoteView(
     }
 
     /**
-     * Updates the synced view properties (dimensions and title).
+     * Updates the synced view properties (dimensions, title and the cursor slot's uuid).
      */
     fun handleProperties(payload: CompositionViewProperties) {
         _properties = ViewProperties(
@@ -231,7 +235,17 @@ class ClientRemoteView(
             dimensions = ViewProperties.Dimensions(Dp(payload.width), Dp(payload.height)),
             title = ViewProperties.Title(NonWrappingComponentSerializer.INSTANCE.deserialize(payload.title)),
         )
+        cursor = payload.cursorSlot.resolveProvider(this)
         requireLayout = true
+    }
+
+    /**
+     * The carried (cursor) stack of the server-authoritative interaction state, or `null` when
+     * it has not been received (yet) or is empty. Read by the screen to draw it at the mouse
+     * position (see [ViewportlClientUIScreen]).
+     */
+    fun cursorStack(): ItemStack? {
+        return cursor.value
     }
 
     fun handleValueUpdate(payload: ValueUpdate) {
