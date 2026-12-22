@@ -17,10 +17,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Index of the view's syncable values.
  *
  * Threading: state producers run on the recomposer's `Dispatchers.Default` workers
- * (value registration via [registerUnder]/[unregister] during composition, and
+ * (value registration via [register]/[unregister] during composition, and
  * [onStateChange] via the snapshot apply observer), while [syncValuesWithReceiver] runs on
- * the server thread (triggered by the client's [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady]
- * ack). All mutable state shared across these threads is therefore concurrent: [byId] is a
+ * the server thread. All mutable state shared across these threads is therefore concurrent: [byId] is a
  * [ConcurrentHashMap], [requireRefresh] is volatile, and [mustBeSynced] plus the inner sets
  * of [observedStateAssociatedProviders] are concurrent sets. Slight over/under-sync is
  * self-correcting: every recomposition batch ends with CompositionComplete -> client ack ->
@@ -33,14 +32,30 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     private val byId = ConcurrentHashMap<UUID, Entry<*>>()
     private val observedStatesInValues = mutableSetOf<Any>()
 
+    private val lock = Any()
+
     private val observedStateAssociatedProviders = ConcurrentHashMap<Any, MutableSet<UUID>>()
 
     @Volatile
-    private var requireRefresh: Boolean = true
+    private var requireRefresh: Boolean = false
     private val mustBeSynced: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
+    /**
+     * Set when the owning view is closed (see [ComposedView.close]). A disposed index never syncs
+     * again: late (zombie) frame ticks of a disposed view must not emit stale - possibly empty -
+     * refresh packets for the (reused) runtime id.
+     */
+    @Volatile
+    private var disposed = false
+
+    internal fun dispose() {
+        disposed = true
+        requireRefresh = false
+        mustBeSynced.clear()
+    }
+
     internal fun requiresSync(): Boolean {
-        return requireRefresh || mustBeSynced.isNotEmpty()
+        return !disposed && (requireRefresh || mustBeSynced.isNotEmpty())
     }
 
     internal fun onCompositionBegin() {
@@ -61,29 +76,38 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     }
 
     internal fun syncValuesWithReceiver(playerId: UUID) {
-        val minecraftServer = Scafall.get().server?.minecraftServer
-        val player = minecraftServer?.playerList?.getPlayer(playerId)
-        if (player !is ServerPlayer) {
-            return
+        if (disposed) {
+            return // A late frame tick of a closed view must not send stale refreshes
         }
+        synchronized(lock) {
+//            Scafall.get().logger.info("Sync values $mustBeSynced")
+//            byId.forEach { (uUID, entry) -> Scafall.get().logger.info("   -> $uUID") }
 
-        observedStatesInValues.clear()
-        observedStateAssociatedProviders.clear()
+            val minecraftServer = Scafall.get().server?.minecraftServer
+            val player = minecraftServer?.playerList?.getPlayer(playerId)
+            if (player !is ServerPlayer) {
+                return
+            }
 
-        val values: MutableMap<UUID, ValueUpdate.Value<*>> = mutableMapOf()
-        val refresh = requireRefresh
-        if (refresh) {
-            for ((key, entry) in byId.entries) {
-                collectSyncValueEntryTo(key, entry, values)
+            observedStatesInValues.clear()
+            observedStateAssociatedProviders.clear()
+
+            val values: MutableMap<UUID, ValueUpdate.Value<*>> = mutableMapOf()
+            val refresh = requireRefresh
+            if (refresh) {
+                for ((key, entry) in byId.entries) {
+                    collectSyncValueEntryTo(key, entry, values)
+                }
+                requireRefresh = false
+            } else {
+                for (key in mustBeSynced) {
+                    collectSyncValueEntryTo(key, byId[key] ?: continue, values)
+                }
             }
-            requireRefresh = false
-        } else {
-            for (key in mustBeSynced) {
-                collectSyncValueEntryTo(key, byId[key] ?: continue, values)
-            }
+            mustBeSynced.clear()
+//            Scafall.get().logger.info("     => Sync values $values")
+            ServerPlayNetworking.send(player, ValueUpdate(view.runtime.id, refresh, values))
         }
-        mustBeSynced.clear()
-        ServerPlayNetworking.send(player, ValueUpdate(view.runtime.id, refresh, values))
     }
 
     private fun <T: Any> collectSyncValueEntryTo(key: UUID, valueEntry: Entry<T>, values: MutableMap<UUID, ValueUpdate.Value<*>>) {
@@ -98,7 +122,8 @@ class ValueProviderSyncIndex(val view: ComposedView) {
                 observedStatesInValues.add(it)
             }) {
                 val value = valueEntry.provider.value ?: return@observe
-                values[key] = ValueUpdate.Value(valueEntry.type.codec, value)            }
+                values[key] = ValueUpdate.Value(valueEntry.type.codec, value)
+            }
             if (observedStates.isEmpty()) {
                 valueEntry.observationStatus = ObservationStatus.STATIC
             } else {
@@ -116,15 +141,21 @@ class ValueProviderSyncIndex(val view: ComposedView) {
      * [com.wolfyscript.viewportl.ui.SyncSlot]), so the value is synced under the same uuid the client
      * registered the codec for.
      */
-    fun <T : Any> registerUnder(id: UUID, provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
-        byId[id] = Entry(provider, valueType)
-        requireRefresh = true
-        return Handle(id, this)
+    fun <T : Any> register(id: UUID, provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
+        return synchronized(lock) {
+//            Scafall.get().logger.info("Register index for $id")
+            byId[id] = Entry(provider, valueType)
+            requireRefresh = true
+            Handle(id, this)
+        }
     }
 
     fun unregister(id: UUID) {
-        byId.remove(id)
-        requireRefresh = true
+        synchronized(lock) {
+//            Scafall.get().logger.info("Unregister index for $id")
+            byId.remove(id)
+            requireRefresh = true
+        }
     }
 
     class Entry<T : Any>(

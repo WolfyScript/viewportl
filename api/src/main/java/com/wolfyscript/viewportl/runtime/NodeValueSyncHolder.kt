@@ -34,7 +34,7 @@ class NodeValueSyncHolder {
         for (slot in data.syncSlots()) {
             val source = slot.source ?: continue
             @Suppress("UNCHECKED_CAST")
-            slotHandles.add(view.valueSync.registerUnder(slot.uuid, source as ValueProvider<Any>, slot.valueType as ValueType<Any>))
+            slotHandles.add(view.valueSync.register(slot.uuid, source as ValueProvider<Any>, slot.valueType as ValueType<Any>))
         }
     }
 

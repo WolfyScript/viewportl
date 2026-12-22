@@ -22,9 +22,9 @@ interface ValueSyncReceiver {
     /**
      * Caches the decoded values of a [ValueUpdate].
      *
-     * When [refresh] is true, uuids that are not part of this batch are evicted (their codec and cached
-     * value become stale). An uuid without a registered entry is skipped (the ValueSyncReady ack
-     * ordering guarantee should prevent this).
+     * [refresh] is informational ("this batch carries all current values"); it never evicts codecs or
+     * cached values. Eviction is owned by [clear], which runs on every CompositionInit/CompositionClear.
+     * An uuid without a registered entry is skipped (the codec registry may lag behind the tree sync).
      */
     fun updateValues(refresh: Boolean, values: Map<UUID, ValueUpdate.Value<*>>)
 
@@ -70,18 +70,9 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
     private val valuesById = ConcurrentHashMap<UUID, Entry<*>>()
 
     override fun updateValues(refresh: Boolean, values: Map<UUID, ValueUpdate.Value<*>>) {
-        if (refresh) {
-            // Evict codecs/values for uuids that are no longer part of the composition.
-            // This is essential to keep existing values intact during the refresh
-            val iter = valuesById.keys.iterator()
-            while (iter.hasNext()) {
-                val entry = iter.next()
-                if (!values.keys.contains(entry)) {
-                    GlobalValueSyncCodecs.unregisterCodec(entry)
-                    iter.remove()
-                }
-            }
-        }
+        // refresh is informational: eviction is owned by clear(), which brackets every open/close via
+        // CompositionInit/CompositionClear. Evicting here would let a stale or empty refresh wipe the
+        // codecs a (re)opened composition just registered.
         for ((id, value) in values) {
             val entry = valuesById[id]
             if (entry == null) {

@@ -24,7 +24,6 @@ object CustomUIPayloads {
             register(CustomUIClose.TYPE, CustomUIClose.STREAM_CODEC)
             register(InvokeInteraction.TYPE, InvokeInteraction.STREAM_CODEC)
             register(ComposePhaseStart.TYPE, ComposePhaseStart.STREAM_CODEC)
-            register(ValueSyncReady.TYPE, ValueSyncReady.STREAM_CODEC)
         }
 
         // The client hit-tests its synced composition locally and reports the clicked
@@ -42,10 +41,6 @@ object CustomUIPayloads {
             view.handleInteraction(payload.nodeId, payload.clickableIndex, payload.x, payload.y)
         }
 
-        // v1: the client closes its own screen; the server keeps the runtime's state
-        ServerPlayNetworking.registerGlobalReceiver(CustomUIClose.TYPE) { payload, context ->
-        }
-
         ServerPlayNetworking.registerGlobalReceiver(ComposePhaseStart.TYPE) { payload, context ->
             val player = context.player()
             val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
@@ -56,22 +51,12 @@ object CustomUIPayloads {
             // TODO: rework system. ignore for now
         }
 
-        // The client acks an applied composition batch: all value codecs are registered
-        // on the client by then. The server may now send the pending values - the client
-        // decodes them on its network thread, where the codecs are guaranteed to exist.
-        ServerPlayNetworking.registerGlobalReceiver(ValueSyncReady.TYPE) { payload, context ->
-            val player = context.player()
-            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
-                ?: return@registerGlobalReceiver
-            if (payload.runtimeId != runtime.id) {
-                return@registerGlobalReceiver
-            }
-            val view = runtime.views[player.uuid] as? ComposedView
-                ?: return@registerGlobalReceiver
-            if (view.valueSync.requiresSync()) {
-                view.valueSync.syncValuesWithReceiver(player.uuid)
-            }
+        // v1: the client closes its own screen; the server keeps the runtime's state
+        ServerPlayNetworking.registerGlobalReceiver(CustomUIClose.TYPE) { payload, context ->
         }
+
+
+
     }
 
 

@@ -1,11 +1,11 @@
 package com.wolfyscript.viewportl.network
 
-import com.wolfyscript.scafall.Scafall
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import java.io.IOException
 import java.util.*
 
 /**
@@ -14,9 +14,6 @@ import java.util.*
  *
  * Decoding happens on the client's network thread at packet-read time and resolves each value
  * uuid's codec from [GlobalValueSyncCodecs][com.wolfyscript.viewportl.network.GlobalValueSyncCodecs].
- * The codecs are registered before this payload can arrive: the client only sends
- * [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady] after it applied the composition
- * batch (all codecs registered), and the server only sends values in response to that ack.
  */
 class ValueUpdate(
     val runtimeId: Long,
@@ -44,12 +41,9 @@ class ValueUpdate(
                     for (i in 0 until count) {
                         val key = UUIDUtil.STREAM_CODEC.decode(input)
                         val codec = GlobalValueSyncCodecs.getCodecById(key)
-                        if (codec == null) {
-                            Scafall.get().logger.warn(
-                                "[ValueSync] No codec registered for value uuid {}; skipping", key
+                            ?: throw IOException(
+                                "ValueSync desync: no codec registered for value uuid $key; the client's codec registry is out of sync with the server's composition"
                             )
-                            continue
-                        }
                         val value = decodeTypedValue(input, codec)
                         put(key, value)
                     }

@@ -242,6 +242,10 @@ class ComposedView(
                 runtimeClock.withFrameNanos { nanos ->
                     compositionClock.sendFrame(nanos)
 
+                    if (valueSync.requiresSync()) {
+                        valueSync.syncValuesWithReceiver(viewer)
+                    }
+
                     if (requireLayout) {
                         layout()
                     }
@@ -374,12 +378,20 @@ class ComposedView(
 
     @Synchronized
     override fun close() {
+        // First: the sync index refuses to send anything anymore, so a late frame tick of
+        // this view cannot emit a stale refresh packet for the (reused) runtime id
+        valueSync.dispose()
         // No late batch-end hook may reactivate the sync
         backend.onDispose(runtime, this)
         applyObserverHandle.dispose()
         compositeApplier.sync?.deactivate()
         composition.dispose()
         recomposer.close()
+        // Drop the carried (cursor) stack and its sync registration
+        cursorStackState.value = ItemStack.EMPTY
+        cursorSyncHandle.dispose()
+        // Last: terminate the frame listener and the recomposer loop
+        job.cancel()
     }
 
     override fun <T : Any> resolveValueProvider(slot: SyncSlot<T>): ValueProvider<T> {

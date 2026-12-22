@@ -32,11 +32,6 @@ import net.minecraft.client.Minecraft
  * in FIFO order, so each view's tree is still mutated in the same order the server
  * sent it. The [ClientRemoteView] serializes tree access with its own lock.
  *
- * This split is why [ValueUpdate] (decoded on the network thread) needs its codecs
- * registered causally: the [CompositionComplete] handler acks with
- * [ValueSyncReady][com.wolfyscript.viewportl.network.ValueSyncReady] only after all codecs
- * of the batch are registered, and the server sends values only after that ack.
- *
  * **Desync safety net**: payloads referencing an unknown runtime or node id are
  * logged and dropped inside the [ClientRemoteView] instead of crashing. (Requesting a
  * resync would require a serverbound payload type, which is not defined yet.)
@@ -73,12 +68,7 @@ object ClientSyncReceivers {
             view(payload.runtimeId)?.handleValueUpdate(payload)
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionComplete.TYPE) { payload, _ ->
-            val remoteView = view(payload.runtimeId) ?: return@registerGlobalReceiver
-            remoteView.handleCompositionComplete()
-            // This handler runs on the game thread, after all composition payloads of the
-            // batch were handled - all value codecs are registered by now. Ack so the
-            // server may send ValueUpdate, which is decoded on the network thread.
-            ClientPlayNetworking.send(ValueSyncReady(payload.runtimeId))
+            view(payload.runtimeId)?.handleCompositionComplete()
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionBegin.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleCompositionBegin()
