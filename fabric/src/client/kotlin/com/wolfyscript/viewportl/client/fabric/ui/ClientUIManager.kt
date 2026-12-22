@@ -8,11 +8,15 @@ class ClientUIManager {
 
     val coroutineContext: CoroutineContext = Dispatchers.Default
     private val runtimes: MutableMap<Long, ClientRemoteUIRuntime> = mutableMapOf()
+    var activeRuntime: Long? = null
+        private set
 
     fun getOrCreateRuntime(id: Long): ClientRemoteUIRuntime {
-        return runtimes.computeIfAbsent(id) {
+        val runtime = runtimes.computeIfAbsent(id) {
             ClientRemoteUIRuntime(Viewportl.get(), coroutineContext, id)
         }
+        activeRuntime = id
+        return runtime
     }
 
     fun getRuntime(id: Long): ClientRemoteUIRuntime? {
@@ -22,6 +26,7 @@ class ClientUIManager {
     fun removeRuntime(id: Long): ClientRemoteUIRuntime? {
         val runtime = runtimes.remove(id)
         runtime?.close()
+        activeRuntime = null
         return runtime
     }
 
