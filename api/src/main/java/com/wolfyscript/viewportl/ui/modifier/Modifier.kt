@@ -60,9 +60,12 @@ interface ModifierStack {
     /**
      * Modifies the incoming [nodeConstraints] using the [Modifiers][ModifierNode] in this stack.
      *
+     * @param nodeConstraints the constraints imposed on the node by its parent
+     * @param nodeIntrinsics resolves the intrinsic dimensions of the node's content, so that
+     * [LayoutModifierNode]s can query them while the layout is modified
      * @return The [LayoutModification] accumulated from the [LayoutModifierNode]s in this stack.
      */
-    fun modifyMeasure(nodeConstraints: Constraints): LayoutModification
+    fun modifyMeasure(nodeConstraints: Constraints, nodeIntrinsics: IntrinsicMeasureBlock): LayoutModification
 
     /**
      * Modifies the layout (outgoing [Measurements][com.wolfyscript.viewportl.ui.layout.Measurements]) using the calculated size and offset instructions from [modifyMeasure].

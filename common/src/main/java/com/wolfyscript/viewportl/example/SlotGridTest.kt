@@ -6,10 +6,11 @@ import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.ui.layout.Arrangement
-import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.foundation.Column
 import com.wolfyscript.viewportl.foundation.Row
 import com.wolfyscript.viewportl.foundation.Slot
+import com.wolfyscript.viewportl.foundation.layout.requiredHeight
+import com.wolfyscript.viewportl.foundation.layout.width
 import com.wolfyscript.viewportl.gui.model.Store
 import com.wolfyscript.viewportl.gui.model.store
 import com.wolfyscript.viewportl.ui.modifier.Modifier
@@ -18,6 +19,7 @@ import com.wolfyscript.viewportl.ui.modifier.fillMaxWidth
 import com.wolfyscript.viewportl.ui.modifier.height
 import com.wolfyscript.viewportl.ui.modifier.width
 import com.wolfyscript.viewportl.identifier.viewportl
+import com.wolfyscript.viewportl.ui.IntrinsicSize
 import com.wolfyscript.viewportl.ui.layout.dp
 import com.wolfyscript.viewportl.ui.modifier.padding
 import com.wolfyscript.viewportl.ui.modifier.texture
@@ -48,10 +50,10 @@ class SlotGridTestStore : Store() {
 fun SlotGridTest() {
     val store = store(key = Key.viewportl("slot_grid_test")) { SlotGridTestStore() }
 
-    Row(Modifier.height(4.slots).fillMaxWidth().texture(Key.minecraft("recipe_book/overlay_recipe")).padding(4.dp), horizontalArrangement = Arrangement.Center) {
-        Column(Modifier.width(3.slots).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+    Row(Modifier.requiredHeight(IntrinsicSize.Min).fillMaxWidth().texture(Key.minecraft("recipe_book/overlay_recipe")).padding(4.dp), horizontalArrangement = Arrangement.Center) {
+        Column(Modifier.width(IntrinsicSize.Min).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             for (i in 0 until 3) {
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     for (j in 0 until 3) {
                         Slot(
                             value = { store.getStack(i * 3 + j) },

@@ -93,6 +93,30 @@ class PaddingModifierNode(
         }
     }
 
+    override fun IntrinsicModifyIncomingScope.modifyMinIntrinsicWidth(height: Dp): Dp {
+        val horizontal = start + end
+        val vertical = top + bottom
+        return childIntrinsicMinWidth((height - vertical).coerceAtLeast(Dp.Zero)) + horizontal
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMaxIntrinsicWidth(height: Dp): Dp {
+        val horizontal = start + end
+        val vertical = top + bottom
+        return childIntrinsicMaxWidth((height - vertical).coerceAtLeast(Dp.Zero)) + horizontal
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMinIntrinsicHeight(width: Dp): Dp {
+        val horizontal = start + end
+        val vertical = top + bottom
+        return childIntrinsicMinHeight((width - horizontal).coerceAtLeast(Dp.Zero)) + vertical
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMaxIntrinsicHeight(width: Dp): Dp {
+        val horizontal = start + end
+        val vertical = top + bottom
+        return childIntrinsicMaxHeight((width - horizontal).coerceAtLeast(Dp.Zero)) + vertical
+    }
+
     override fun onAttach(layoutNode: LayoutNode) {
 
     }

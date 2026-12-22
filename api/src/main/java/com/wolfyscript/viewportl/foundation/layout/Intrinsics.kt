@@ -16,15 +16,59 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
 
+/**
+ * Sizes the node's width to the intrinsic width of its content.
+ *
+ * Intrinsic sizing derives the width from what the content naturally requires, rather than
+ * from the space the parent offers. [intrinsicSize] chooses the [minimum][IntrinsicSize.Min]
+ * or [maximum][IntrinsicSize.Max] intrinsic width.
+ *
+ * The intrinsic width stays within the bounds of the incoming constraints. Use
+ * [requiredWidth] to enforce it regardless of those constraints.
+ *
+ * @param intrinsicSize selects the minimum or the maximum intrinsic width
+ * @return this [ModifierStackBuilder] with the intrinsic width modifier applied
+ */
 fun ModifierStackBuilder.width(intrinsicSize: IntrinsicSize) =
     push(ModifierTypes.intrinsicWidth, IntrinsicWidthModifier(intrinsicSize, true))
 
+/**
+ * Sizes the node's height to the intrinsic height of its content.
+ *
+ * Intrinsic sizing derives the height from what the content naturally requires, rather than
+ * from the space the parent offers. [intrinsicSize] chooses the [minimum][IntrinsicSize.Min]
+ * or [maximum][IntrinsicSize.Max] intrinsic height.
+ *
+ * The intrinsic height stays within the bounds of the incoming constraints. Use
+ * [requiredHeight] to enforce it regardless of those constraints.
+ *
+ * @param intrinsicSize selects the minimum or the maximum intrinsic height
+ * @return this [ModifierStackBuilder] with the intrinsic height modifier applied
+ */
 fun ModifierStackBuilder.height(intrinsicSize: IntrinsicSize) =
     push(ModifierTypes.intrinsicHeight, IntrinsicHeightModifier(intrinsicSize, true))
 
+/**
+ * Sizes the node's width to the intrinsic width of its content and enforces it.
+ *
+ * Like [width], this sizes the node to the content's intrinsic width, but the intrinsic
+ * width is enforced even when it falls outside the bounds of the incoming constraints.
+ *
+ * @param intrinsicSize selects the minimum or the maximum intrinsic width
+ * @return this [ModifierStackBuilder] with the intrinsic width modifier applied
+ */
 fun ModifierStackBuilder.requiredWidth(intrinsicSize: IntrinsicSize) =
     push(ModifierTypes.intrinsicWidth, IntrinsicWidthModifier(intrinsicSize, false))
 
+/**
+ * Sizes the node's height to the intrinsic height of its content and enforces it.
+ *
+ * Like [height], this sizes the node to the content's intrinsic height, but the intrinsic
+ * height is enforced even when it falls outside the bounds of the incoming constraints.
+ *
+ * @param intrinsicSize selects the minimum or the maximum intrinsic height
+ * @return this [ModifierStackBuilder] with the intrinsic height modifier applied
+ */
 fun ModifierStackBuilder.requiredHeight(intrinsicSize: IntrinsicSize) =
     push(ModifierTypes.intrinsicHeight, IntrinsicHeightModifier(intrinsicSize, false))
 
@@ -92,7 +136,13 @@ class IntrinsicsWidthModifierNode(
             maxIntrinsicWidth(constraints.maxHeight)
         }.coerceAtLeast(Dp.Zero)
 
-        val intrinsicConstraints = Constraints(minWidth = intrinsicWidth, maxWidth = intrinsicWidth)
+        // Only override the intrinsic axis (width), keep the incoming height constraints
+        val intrinsicConstraints = Constraints(
+            minWidth = intrinsicWidth,
+            maxWidth = intrinsicWidth,
+            minHeight = constraints.minHeight,
+            maxHeight = constraints.maxHeight
+        )
 
         return modifyLayout(
             if (enforceIncoming) {
@@ -166,7 +216,13 @@ class IntrinsicsHeightModifierNode(
             maxIntrinsicHeight(constraints.maxWidth)
         }.coerceAtLeast(Dp.Zero)
 
-        val intrinsicConstraints = Constraints(minHeight = intrinsicHeight, maxHeight = intrinsicHeight)
+        // Only override the intrinsic axis (height), keep the incoming width constraints
+        val intrinsicConstraints = Constraints(
+            minWidth = constraints.minWidth,
+            maxWidth = constraints.maxWidth,
+            minHeight = intrinsicHeight,
+            maxHeight = intrinsicHeight
+        )
 
         return modifyLayout(
             if (enforceIncoming) {

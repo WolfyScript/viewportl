@@ -61,7 +61,7 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
     private var requiresReplacement = false
 
     override fun measure(constraints: Constraints): Placeable {
-        val modification = node.modifierStack.modifyMeasure(constraints)
+        val modification = node.modifierStack.modifyMeasure(constraints, measureIntrinsics)
         return measureSelf(constraints) {
             val measureScope = SimpleMeasureScope(layoutDirection)
             with(node.measurePolicy.value) {

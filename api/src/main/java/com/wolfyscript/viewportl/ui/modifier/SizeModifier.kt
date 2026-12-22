@@ -224,6 +224,38 @@ class SizeModifierNode(
         return modifyLayout(modifiedConstraints) { it }
     }
 
+    override fun IntrinsicModifyIncomingScope.modifyMinIntrinsicWidth(height: Dp): Dp {
+        return if (minWidth.isSpecified && maxWidth.isSpecified && minWidth.value == maxWidth.value) {
+            maxWidth
+        } else {
+            childIntrinsicMinWidth(height)
+        }
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMaxIntrinsicWidth(height: Dp): Dp {
+        return if (minWidth.isSpecified && maxWidth.isSpecified && minWidth.value == maxWidth.value) {
+            maxWidth
+        } else {
+            childIntrinsicMaxWidth(height)
+        }
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMinIntrinsicHeight(width: Dp): Dp {
+        return if (minHeight.isSpecified && maxHeight.isSpecified && minHeight.value == maxHeight.value) {
+            maxHeight
+        } else {
+            childIntrinsicMinHeight(width)
+        }
+    }
+
+    override fun IntrinsicModifyIncomingScope.modifyMaxIntrinsicHeight(width: Dp): Dp {
+        return if (minHeight.isSpecified && maxHeight.isSpecified && minHeight.value == maxHeight.value) {
+            maxHeight
+        } else {
+            childIntrinsicMaxHeight(width)
+        }
+    }
+
 }
 
 class DefaultMinSizeModifier(

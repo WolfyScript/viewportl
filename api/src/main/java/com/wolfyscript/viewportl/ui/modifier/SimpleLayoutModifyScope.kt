@@ -5,23 +5,17 @@ import com.wolfyscript.viewportl.ui.layout.Offset
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.layout.coerceIn
 
-class SimpleLayoutModifyScope() : LayoutModifyScope {
+class SimpleLayoutModifyScope(
+    private val intrinsicScope: IntrinsicModifyIncomingScope,
+) : LayoutModifyScope {
 
-    override fun minIntrinsicWidth(height: Dp): Dp {
-        TODO("Not yet implemented")
-    }
+    override fun minIntrinsicWidth(height: Dp): Dp = intrinsicScope.childIntrinsicMinWidth(height)
 
-    override fun minIntrinsicHeight(width: Dp): Dp {
-        TODO("Not yet implemented")
-    }
+    override fun minIntrinsicHeight(width: Dp): Dp = intrinsicScope.childIntrinsicMinHeight(width)
 
-    override fun maxIntrinsicWidth(height: Dp): Dp {
-        TODO("Not yet implemented")
-    }
+    override fun maxIntrinsicWidth(height: Dp): Dp = intrinsicScope.childIntrinsicMaxWidth(height)
 
-    override fun maxIntrinsicHeight(width: Dp): Dp {
-        TODO("Not yet implemented")
-    }
+    override fun maxIntrinsicHeight(width: Dp): Dp = intrinsicScope.childIntrinsicMaxHeight(width)
 
     override fun modifyLayout(
         modifiedConstraints: Constraints,

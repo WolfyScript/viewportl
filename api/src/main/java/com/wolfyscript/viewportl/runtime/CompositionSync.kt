@@ -119,12 +119,10 @@ class CompositionSync(
     }
 
     fun onCompositionBegin() {
-        Scafall.get().logger.info("Begin composition")
         view.valueSync.onCompositionBegin()
     }
 
     fun onCompositionComplete() {
-        Scafall.get().logger.info("Complete composition")
         ComposePayloadSender.send(view.viewer, CompositionComplete(view.runtime.id))
     }
 

@@ -169,16 +169,20 @@ class ModifierStackImpl() : ModifierStack {
 
     override fun modifyMeasure(
         nodeConstraints: Constraints,
+        nodeIntrinsics: IntrinsicMeasureBlock,
     ): LayoutModification {
         if (modifiers.isEmpty()) return SimpleLayoutModification(nodeConstraints) { it }
         if (performedLayoutModification) {
             return modificationSnapshots.lastOrNull() ?: SimpleLayoutModification(nodeConstraints) { it }
         }
 
-        val scope: LayoutModifyScope = SimpleLayoutModifyScope()
-        for (modifier in modifiers) {
+        for (index in modifiers.indices) {
+            val modifier = modifiers[index]
             if (modifier !is LayoutModifierNode) continue
 
+            val scope: LayoutModifyScope = SimpleLayoutModifyScope(
+                DelegateIntrinsicModifyIncomingScope(index, nodeIntrinsics, modifiers)
+            )
             val latestModification = with(modifier) {
                 scope.modify(modificationSnapshots.lastOrNull()?.constraints ?: nodeConstraints)
             }
