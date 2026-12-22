@@ -1,9 +1,9 @@
 {
   "required": true,
-  "package": "com.wolfyscript.viewportl.fabric.mixin",
+  "package": "com.wolfyscript.viewportl.client.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": [],
-  "server": [
+  "mixins": [
+    "AbstractContainerScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

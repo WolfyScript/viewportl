@@ -14,7 +14,6 @@ import com.wolfyscript.viewportl.network.CompositionRemoveNodes
 import com.wolfyscript.viewportl.network.CompositionUpdateNode
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
-import com.wolfyscript.viewportl.network.ValueSyncReady
 import com.wolfyscript.viewportl.network.ValueUpdate
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
@@ -80,8 +79,6 @@ object ClientSyncReceivers {
             val mc = Minecraft.getInstance()
             val player = mc.player ?: return@registerGlobalReceiver
 
-            // The view is created on the network thread (no client state is touched),
-            // so the tree payloads that follow can already be applied to it
             if (player.uuid !in runtime.viewers) {
                 runtime.addViewer(player.uuid)
             }
@@ -89,8 +86,8 @@ object ClientSyncReceivers {
 
             // Opening the screen must happen on the client thread
             mc.execute {
-                if (mc.gui.screen() !is ClientCustomUIScreen) {
-                    mc.gui.setScreen(ClientCustomUIScreen(view))
+                if (mc.gui.screen() !is ViewportlClientUIScreen) {
+//                    mc.gui.setScreen(ViewportlClientUIScreen(view, player.inventory, ))
                 }
             }
         }
@@ -99,7 +96,7 @@ object ClientSyncReceivers {
             val manager = client()?.runtimeManager ?: return@registerGlobalReceiver
             val mc = Minecraft.getInstance()
             mc.execute {
-                if (mc.gui.screen() is ClientCustomUIScreen) {
+                if (mc.gui.screen() is ViewportlClientUIScreen) {
                     mc.gui.setScreen(null)
                 }
             }

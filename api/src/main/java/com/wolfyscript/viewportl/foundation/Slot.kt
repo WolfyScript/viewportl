@@ -1,6 +1,7 @@
 package com.wolfyscript.viewportl.foundation
 
 import androidx.compose.runtime.Composable
+import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.ui.measurement.MeasurePolicy
@@ -11,10 +12,13 @@ import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Measurable
 import com.wolfyscript.viewportl.ui.layout.MeasureScope
 import com.wolfyscript.viewportl.ui.layout.Measurements
+import com.wolfyscript.viewportl.ui.layout.dp
 import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.modifier.Modifier
+import com.wolfyscript.viewportl.ui.modifier.padding
 import com.wolfyscript.viewportl.ui.modifier.requireSize
 import com.wolfyscript.viewportl.ui.modifier.slotInput
+import com.wolfyscript.viewportl.ui.modifier.texture
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 
@@ -39,6 +43,8 @@ fun Slot(
     Layout(
         Modifier
             .requireSize(1.slots)
+            .texture(Key.minecraft("container/slot"))
+            .padding(1.dp)
             .slotInput(canPlace, canTake, onValueChange, value),
         content = {},
         MeasurePolicies.slot.resolveOrThrow().createTypedMeasurePolicy(SlotMeasurePolicy.instance)

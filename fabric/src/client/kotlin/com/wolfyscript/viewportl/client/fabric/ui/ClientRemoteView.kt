@@ -101,6 +101,8 @@ class ClientRemoteView(
 
     private val applyObserverHandle: ObserverHandle
 
+    private val onDrawPreparedListeners: MutableSet<() -> Unit> = mutableSetOf()
+
     init {
         applyObserverHandle = registerSnapshotApplyObserver()
         frameDriver.start(runtime)
@@ -359,6 +361,8 @@ class ClientRemoteView(
                 readStatesOnDraw.clear()
             }
         }
+
+        onDrawPreparedListeners.forEach { it() }
     }
 
     /**
@@ -388,6 +392,7 @@ class ClientRemoteView(
     override fun close() {
         handleClear()
         applyObserverHandle.dispose()
+        onDrawPreparedListeners.clear()
         job.cancel()
     }
 
@@ -397,6 +402,10 @@ class ClientRemoteView(
 
     fun handleCompositionBegin() {
 
+    }
+
+    fun onDrawPrepared(callback: () -> Unit) {
+        onDrawPreparedListeners.add(callback)
     }
 
 }

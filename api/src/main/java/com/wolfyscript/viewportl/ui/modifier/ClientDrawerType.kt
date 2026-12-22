@@ -25,6 +25,16 @@ fun interface ClientDrawerType<C, N : ModifierNode> {
      */
     fun draw(modifier: N, context: C, bounds: DrawBounds)
 
+    /**
+     * Extracts tooltip content for the given [modifier], after the whole tree has been drawn.
+     *
+     * @param modifier The modifier node to extract the tooltip for.
+     * @param context The client-specific draw context.
+     * @param bounds The pre-calculated viewport-space bounds of the modifier.
+     */
+    fun tooltip(modifier: N, context: C, bounds: DrawBounds) {
+    }
+
 }
 
 /**
@@ -49,5 +59,6 @@ object ClientDrawerKeys {
     val texture = Key.viewportl("drawer/texture")
     val itemDisplay = Key.viewportl("drawer/item_display")
     val text = Key.viewportl("drawer/text")
+    val slotInput = Key.viewportl("drawer/slot_input")
 
 }

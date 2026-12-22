@@ -15,6 +15,7 @@ import com.wolfyscript.viewportl.gui.rendering.Renderer
 import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
+import com.wolfyscript.viewportl.runtime.slot.ViewportlUIMenu
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
@@ -22,12 +23,15 @@ import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
 import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.ClickableModifier
+import com.wolfyscript.viewportl.ui.modifier.SlotInputModifier
+import com.wolfyscript.viewportl.ui.modifier.SlotInputModifierNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import java.util.*
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -87,14 +91,23 @@ class ComposedView(
 
     val valueSync: ValueProviderSyncIndex = ValueProviderSyncIndex(this)
 
+    /**
+     * The server carried stack: the stack "held" by the player's mouse
+     * while interacting with item slots. Slot interactions read and write it (see
+     * [handleSlotInteraction]); it is synced to clients as a normal value under [cursorSlot]'s
+     * uuid, so they can draw it at the mouse position.
+     */
+    private val cursorStackState = mutableStateOf(ItemStack.EMPTY)
+    private val cursorSource = SourceValueProvider { cursorStackState.value }
+    val cursorSlot: SyncSlot<ItemStack> = SyncSlot.local(SlotInputModifier.STACK_TYPE, cursorSource)
+    private val cursorSyncHandle: ValueProviderSyncIndex.Handle = valueSync.register(cursorSlot.uuid, cursorSource, cursorSlot.valueType)
+
     // Node content change observers (e.g. remote sync)
     private val nodeChangeObservers = mutableListOf<NodeChangeTarget>()
 
     private var requireLayout = true
     private var requireDraw = true
 
-    private var drawCounter = 0
-    private var layoutCounter = 0
     private val readStatesOnLayout = mutableSetOf<Any>()
     private val readStatesOnLayoutObserver: (Any) -> Unit = readStatesOnLayout::add
     private val readStatesOnDraw = mutableSetOf<Any>()
@@ -153,6 +166,16 @@ class ComposedView(
         callback?.invoke()
     }
 
+    private fun collectSlotInputs(node: Node, out: MutableList<Pair<LayoutNode, SlotInputModifierNode>>) {
+        val slotNodes = node.modifierStack.modifiers.filterIsInstance<SlotInputModifierNode>()
+        for (slotNode in slotNodes) {
+            out.add((node as LayoutNode) to slotNode)
+        }
+        node.forEachChild { child ->
+            collectSlotInputs(child, out)
+        }
+    }
+
     /**
      * Finds the node with the given [nodeId] in the model tree, or `null` when it is
      * not part of the tree anymore (or never was).
@@ -208,6 +231,15 @@ class ComposedView(
         )
         // Relay the new properties to the viewer (no-op when no sync is active yet;
         // activation sends the properties itself)
+        sendViewProperties()
+    }
+
+    /**
+     * Relays the current view properties to the viewer, including the uuid of the carried
+     * (cursor) value slot, so the client can register the cursor's [ItemStack] codec for it
+     * (see [CompositionViewProperties]).
+     */
+    fun sendViewProperties() {
         ComposePayloadSender.send(
             viewer,
             CompositionViewProperties(
@@ -215,6 +247,7 @@ class ComposedView(
                 properties.dimensions.width.value,
                 properties.dimensions.height.value,
                 properties.title.component?.vanilla() ?: Component.empty(),
+                cursorSlot,
             )
         )
     }
@@ -374,6 +407,15 @@ class ComposedView(
         requireLayout = true
         requireDraw = true
         ComposePayloadSender.send(viewer, OpenCustomUI(runtime.id))
+        Scafall.get().server?.minecraftServer?.playerList
+                ?.getPlayer(viewer)?.openMenu(ViewportlUIMenu.PROVIDER)
+        Scafall.get().server?.minecraftServer?.playerList?.getPlayer(viewer)?.containerMenu?.let { container ->
+            if (container is ViewportlUIMenu) {
+                val nodes = mutableListOf< Pair< LayoutNode, SlotInputModifierNode>>()
+                collectSlotInputs(root, nodes)
+                container.setSlotNodes(nodes)
+            }
+        }
     }
 
     @Synchronized
