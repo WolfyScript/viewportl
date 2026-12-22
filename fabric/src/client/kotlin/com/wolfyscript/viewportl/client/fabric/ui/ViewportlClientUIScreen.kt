@@ -196,7 +196,7 @@ class ViewportlClientUIScreen(
         }
 
         // Panel background
-        extractor.fill(contentX, totalY, contentX + contentWidth, totalY + contentHeight, 0xFF181818.toInt())
+//        extractor.fill(contentX, totalY, contentX + contentWidth, totalY + contentHeight, 0xFF181818.toInt())
 
         view.withTreeLock {
             val context =

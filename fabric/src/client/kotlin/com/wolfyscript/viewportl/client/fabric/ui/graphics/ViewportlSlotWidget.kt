@@ -17,8 +17,8 @@ class ViewportlSlotWidget(
     slot,
     minecraft,
     containerWidth,
-    leftPos,
-    topPos,
+    leftPos + 1,
+    topPos + 1,
     tooltipProvider
 ) {
 

@@ -44,7 +44,6 @@ fun Slot(
         Modifier
             .requireSize(1.slots)
             .texture(Key.minecraft("container/slot"))
-            .padding(1.dp)
             .slotInput(canPlace, canTake, onValueChange, value),
         content = {},
         MeasurePolicies.slot.resolveOrThrow().createTypedMeasurePolicy(SlotMeasurePolicy.instance)
