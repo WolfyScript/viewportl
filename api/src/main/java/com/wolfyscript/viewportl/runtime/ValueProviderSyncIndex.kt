@@ -89,18 +89,19 @@ class ValueProviderSyncIndex(val view: ComposedView) {
                 return
             }
 
-            observedStatesInValues.clear()
-            observedStateAssociatedProviders.clear()
-
             val values: MutableMap<UUID, ValueUpdate.Value<*>> = mutableMapOf()
             val refresh = requireRefresh
             if (refresh) {
+                observedStatesInValues.clear()
+                observedStateAssociatedProviders.clear()
+
                 for ((key, entry) in byId.entries) {
                     collectSyncValueEntryTo(key, entry, values)
                 }
                 requireRefresh = false
             } else {
                 for (key in mustBeSynced) {
+                    observedStateAssociatedProviders.remove(key)
                     collectSyncValueEntryTo(key, byId[key] ?: continue, values)
                 }
             }
@@ -116,7 +117,7 @@ class ValueProviderSyncIndex(val view: ComposedView) {
             val value = valueEntry.provider.value ?: return
             values[key] = ValueUpdate.Value(valueEntry.type.codec, value)
         } else {
-            val observedStates = mutableListOf<Any>()
+            val observedStates = mutableSetOf<Any>()
             Snapshot.observe(readObserver = {
                 observedStates.add(it)
                 observedStatesInValues.add(it)
