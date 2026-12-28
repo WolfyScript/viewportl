@@ -56,4 +56,30 @@ interface MeasureModification {
      */
     val apparentToRealCoordinateSystemOffset: Offset
 
+    /**
+     * The offset that this modifier applies to the placement of its node's children.
+     *
+     * Unlike [position], which shifts the modifier's own coordinate system (and therefore the
+     * node as seen by its parent), [placementOffset] shifts where the node places its children
+     * within its own coordinate space. It is accumulated over the whole modifier stack
+     * (see [ModifierStack.contentPlacementOffset]) and seeds the placement scope of the node
+     * (see `NodeArrangerImpl.afterPlace`).
+     *
+     * e.g. a scroll modifier reports `-scrollOffset` here, so children are placed shifted
+     * against the viewport while the node itself (background, scrollbar) stays in place.
+     */
+    val placementOffset: Offset
+
+    /**
+     * An optional clip rectangle that this modifier declares for its node's subtree, in this
+     * modifier's own coordinate space (see [DrawBounds]).
+     *
+     * The draw-preparation pass resolves it to viewport space (see `prepareDrawTree`) and
+     * caches it on the node's [com.wolfyscript.viewportl.ui.layout.NodeArranger.clipBounds],
+     * so drawing and hit-testing can skip content outside the clip.
+     *
+     * e.g. a scroll modifier clips its content to the viewport rectangle.
+     */
+    val clip: DrawBounds?
+
 }

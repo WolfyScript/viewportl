@@ -71,7 +71,25 @@ interface LayoutModifyScope {
  */
 interface MeasureModifyScope {
 
-    fun modifyMeasure(measuredWidth: Dp, measuredHeight: Dp, offset: Offset): MeasureModification
+    /**
+     * Produces the [MeasureModification] of this modifier step.
+     *
+     * @param measuredWidth the width reported for this modifier's coordinate system
+     * @param measuredHeight the height reported for this modifier's coordinate system
+     * @param offset the position offset of this modifier's coordinate system relative to the
+     *        inner coordinate system (e.g. the inset of a padding modifier)
+     * @param placementOffset the offset applied to the placement of the node's children
+     *        (see [MeasureModification.placementOffset]), e.g. the negative scroll offset
+     * @param clip an optional clip rectangle for the node's subtree in this modifier's
+     *        coordinate space (see [MeasureModification.clip])
+     */
+    fun modifyMeasure(
+        measuredWidth: Dp,
+        measuredHeight: Dp,
+        offset: Offset,
+        placementOffset: Offset = Offset.Zero,
+        clip: DrawBounds? = null,
+    ): MeasureModification
 
 }
 

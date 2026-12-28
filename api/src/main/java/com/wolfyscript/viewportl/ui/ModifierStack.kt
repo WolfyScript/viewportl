@@ -59,6 +59,22 @@ class ModifierStackImpl() : ModifierStack {
      */
     private var performedLayoutModification: Boolean = false
 
+    /**
+     * The accumulated [MeasureModification.placementOffset]s of all [LayoutModifierNode]s,
+     * calculated by [modifyLayout].
+     */
+    internal var contentPlacementOffset: Offset = Offset.Zero
+        private set
+
+    /**
+     * The outermost [LayoutModifierNode] that declared a [MeasureModification.clip], and its
+     * clip rectangle (in the modifier's own coordinate space). Both are set by [modifyLayout].
+     */
+    internal var clipModifier: ModifierNode? = null
+        private set
+    internal var clip: DrawBounds? = null
+        private set
+
     fun update(layoutNode: LayoutNode, stackBuilder: ModifierStackBuilder) {
         val previousData = data
         data = stackBuilder.data
@@ -134,6 +150,9 @@ class ModifierStackImpl() : ModifierStack {
         modificationSnapshots.clear()
         layoutCoordinates = emptyArray()
         drawBounds = emptyArray()
+        contentPlacementOffset = Offset.Zero
+        clipModifier = null
+        clip = null
     }
 
     override fun getClosestCoordinateSystemFor(modifier: ModifierNode): LayoutCoordinates? {
@@ -207,10 +226,23 @@ class ModifierStackImpl() : ModifierStack {
             position = Offset.Zero
         )
         var layoutCoords = coordinates
+        // Accumulates the children-placement offsets and the outermost clip declaration
+        // while walking the modifiers bottom-up (innermost first).
+        var placementOffset = Offset.Zero
+        var clipModifier: ModifierNode? = null
+        var clip: DrawBounds? = null
         for ((snapshotIdx, layoutModIdx) in layoutNodeIndices.asReversed().withIndex()) {
+            val modifier = modifiers[layoutModIdx]
             val modification = modificationSnapshots[modificationSnapshots.size - 1 - snapshotIdx]
             val scope = SimpleMeasureModifyScope(modification.constraints)
             state = with(modification) { scope.measure(state) }
+
+            placementOffset += state.placementOffset
+            if (state.clip != null) {
+                // The walk ends at the outermost modifier, so the last declaration wins.
+                clipModifier = modifier
+                clip = state.clip
+            }
 
             val modLayoutCoords = LayoutCoordinates(null, state.measuredWidth, state.measuredHeight, state.position)
             layoutCoords.parent = modLayoutCoords
@@ -218,6 +250,9 @@ class ModifierStackImpl() : ModifierStack {
             layoutCoordinates[layoutModIdx] = modLayoutCoords
         }
         this.layoutCoordinates = layoutCoordinates
+        this.contentPlacementOffset = placementOffset
+        this.clipModifier = clipModifier
+        this.clip = clip
         return state
     }
 

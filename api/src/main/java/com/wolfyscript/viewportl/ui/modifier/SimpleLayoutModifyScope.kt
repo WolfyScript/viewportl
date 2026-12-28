@@ -32,6 +32,8 @@ class SimpleMeasureModifyScope(val incomingConstraints: Constraints) : MeasureMo
         measuredWidth: Dp,
         measuredHeight: Dp,
         offset: Offset,
+        placementOffset: Offset,
+        clip: DrawBounds?,
     ): MeasureModification {
         // Make sure the defined width is within the constraints & center it if is smaller
         val width = measuredWidth.coerceIn(incomingConstraints.minWidth, incomingConstraints.maxWidth)
@@ -44,7 +46,9 @@ class SimpleMeasureModifyScope(val incomingConstraints: Constraints) : MeasureMo
             width,
             height,
             position = offset,
-            apparentToRealCoordinateSystemOffset = apparentToRealOffset
+            apparentToRealCoordinateSystemOffset = apparentToRealOffset,
+            placementOffset = placementOffset,
+            clip = clip,
         )
     }
 

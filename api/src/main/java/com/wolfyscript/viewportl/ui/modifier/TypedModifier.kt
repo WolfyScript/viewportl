@@ -9,6 +9,19 @@ fun <T: ModifierData<N>, N: ModifierNode> ModifierType<T, N>.createTypedModifier
 
 class TypedModifier<T, N> internal constructor(val type: ModifierType<T, N>, val value: T) where N: ModifierNode, T: ModifierData<N>  {
 
+    // Structural equality on type + data: lets modifier stacks compare equal across
+    // recompositions when the same stable (remembered) data is reused, so the reusable
+    // node's update block (androidx.compose.runtime.Updater.set) skips re-registration.
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is TypedModifier<*, *>) return false
+        return type == other.type && value == other.value
+    }
+
+    override fun hashCode(): Int {
+        return 31 * type.hashCode() + value.hashCode()
+    }
+
     companion object {
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TypedModifier<*, *>> = object : StreamCodec<RegistryFriendlyByteBuf, TypedModifier<*,*>> {

@@ -15,5 +15,7 @@ class SimpleMeasureModification(
     override val width: Dp = measuredWidth,
     override val height: Dp = measuredHeight,
     override val position: Offset = Offset.Zero,
-    override val apparentToRealCoordinateSystemOffset: Offset = Offset.Zero
+    override val apparentToRealCoordinateSystemOffset: Offset = Offset.Zero,
+    override val placementOffset: Offset = Offset.Zero,
+    override val clip: DrawBounds? = null,
 ) : MeasureModification

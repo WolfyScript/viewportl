@@ -6,8 +6,9 @@ import com.wolfyscript.viewportl.ui.modifier.DrawBounds
 
 /**
  * Calculates and caches the viewport-space geometry of the given [root] node and its subtree:
- * the absolute offset of every node ([NodeArranger.absoluteOffset]) and the bounds of every
- * [ClientDrawModifierNode] ([ModifierStack.getDrawBoundsFor]).
+ * the absolute offset of every node ([NodeArranger.absoluteOffset]), the bounds of every
+ * [ClientDrawModifierNode] ([ModifierStack.getDrawBoundsFor]) and the clip bounds of every
+ * node that declares a clip ([NodeArranger.clipBounds]).
  *
  * This allows renderers (e.g. the client screen) to draw into the pre-calculated areas instead
  * of re-walking the coordinate system chains every frame.
@@ -33,11 +34,29 @@ private fun prepareNode(
     }
 
     val arranger = node.arranger
+    val modifierStack = node.modifierStack
     if (arranger is NodeArrangerImpl) {
         arranger.absoluteOffset = nodeAbsoluteOffset
+
+        // Resolve the clip declared by a layout modifier of this node (e.g. the viewport of a
+        // scroll modifier) to viewport space, exactly like the draw bounds of a
+        // ClientDrawModifierNode: relative to the declaring modifier's coordinate system.
+        val clipModifier = modifierStack.clipModifier
+        val clip = modifierStack.clip
+        arranger.clipBounds = if (clipModifier != null && clip != null) {
+            val coords = modifierStack.getClosestCoordinateSystemFor(clipModifier)
+                ?: node.arranger.innerCoordinateSystem
+            val clipOffset = if (parentInner == null) {
+                parentAbsoluteOffset
+            } else {
+                parentAbsoluteOffset + coords.localTo(parentInner, Offset.Zero)
+            }
+            DrawBounds(clipOffset, clip.width, clip.height)
+        } else {
+            null
+        }
     }
 
-    val modifierStack = node.modifierStack
     modifierStack.resetDrawBounds()
     for ((index, modifier) in modifierStack.modifiers.withIndex()) {
         if (modifier !is ClientDrawModifierNode) continue

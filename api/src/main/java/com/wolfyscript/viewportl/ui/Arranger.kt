@@ -2,6 +2,7 @@ package com.wolfyscript.viewportl.ui
 
 import com.wolfyscript.viewportl.ui.layout.*
 import com.wolfyscript.viewportl.ui.measurement.SimpleMeasureScope
+import com.wolfyscript.viewportl.ui.modifier.DrawBounds
 import com.wolfyscript.viewportl.ui.modifier.IntrinsicMeasureBlock
 import com.wolfyscript.viewportl.ui.modifier.ScopeDataModifierNode
 
@@ -24,6 +25,9 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
     private var sizeOffset: Offset = Offset.Zero
 
     override var absoluteOffset: Offset = Offset.Zero
+        internal set
+
+    override var clipBounds: DrawBounds? = null
         internal set
 
     /**
@@ -96,10 +100,19 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
 
     private fun afterPlace() {
         measurements.placeChildren.let { place ->
-            SimplePlacementScope().apply { offset = sizeOffset }.place()
+            SimplePlacementScope().apply { offset = placementOffset }.place()
         }
         onLayoutChange()
     }
+
+    /**
+     * The offset that seeds the placement scope of this node's children: the (currently
+     * unused) [sizeOffset] plus the children-placement offsets accumulated from the layout
+     * modifiers of this node's stack (see [ModifierStackImpl.contentPlacementOffset]),
+     * e.g. the negative scroll offset of a scroll modifier.
+     */
+    private val placementOffset: Offset
+        get() = sizeOffset + node.modifierStack.contentPlacementOffset
 
     override fun remeasure(constraints: Constraints): Boolean {
         if (incomingConstraints != constraints) {
@@ -113,6 +126,7 @@ internal class NodeArrangerImpl(override val node: LayoutNode) : NodeArranger {
 
     override fun layout() {
         val scope = SimplePlacementScope()
+        scope.offset = placementOffset
         measurements.placeChildren(scope)
     }
 
