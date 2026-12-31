@@ -1,10 +1,14 @@
 package com.wolfyscript.viewportl.ui.modifier
 
 import com.wolfyscript.scafall.identifier.Key
-import com.wolfyscript.scafall.identifier.toKey
 import com.wolfyscript.scafall.registry.Registry
-import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.identifier.viewportl
+import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.runtime.View
+import com.wolfyscript.viewportl.ui.LayoutNode
+import com.wolfyscript.viewportl.ui.SourceValueProvider
+import com.wolfyscript.viewportl.ui.SyncSlot
+import com.wolfyscript.viewportl.ui.ValueProvider
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -40,32 +44,51 @@ fun ModifierStackBuilder.texture(location: Key, focused: Key): ModifierStackBuil
  * @param focused The [Key] pointing to the texture displayed while the node is focused.
  * @return This [ModifierStackBuilder] with the texture modifier appended to the end of the stack.
  */
-fun ModifierStackBuilder.texture(enabled: Key, disabled: Key, focused: Key): ModifierStackBuilder =
+fun ModifierStackBuilder.texture(enabled: Key, disabled: Key = enabled, focused: Key = enabled): ModifierStackBuilder =
     push(enabled, disabled, focused)
 
-private fun ModifierStackBuilder.push(enabled: Key, disabled: Key, focused: Key): ModifierStackBuilder {
+fun ModifierStackBuilder.texture(enabled: () -> Identifier, disabled: () -> Identifier = enabled, focused: () -> Identifier = enabled): ModifierStackBuilder =
+    push(enabled, disabled, focused)
+
+private fun ModifierStackBuilder.push(enabled: () -> Identifier, disabled: () -> Identifier, focused: () -> Identifier): ModifierStackBuilder {
     return push(
-        ModifierTypes.texture.resolveOrThrow().createTypedModifier(TextureModifierDataImpl(enabled, disabled, focused))
+        ModifierTypes.texture.resolveOrThrow().createTypedModifier(
+            TextureModifierDataImpl(
+                SyncSlot.local(TextureModifier.IdentifierType, SourceValueProvider(enabled)),
+                SyncSlot.local(TextureModifier.IdentifierType, SourceValueProvider(disabled)),
+                SyncSlot.local(TextureModifier.IdentifierType, SourceValueProvider(focused)),
+            )
+        )
     )
 }
 
-interface TextureModifier : ModifierData<TextureModifierNode>, CustomPacketPayload {
+private fun ModifierStackBuilder.push(enabled: Identifier, disabled: Identifier, focused: Identifier): ModifierStackBuilder {
+    return push({ enabled }, { disabled }, { focused })
+}
 
-    val enabled: Key
-    val disabled: Key
-    val focused: Key
+private fun ModifierStackBuilder.push(enabled: Key, disabled: Key, focused: Key): ModifierStackBuilder {
+    return push(enabled.toMc(), disabled.toMc(), focused.toMc())
+}
+
+interface TextureModifier : ModifierData<TextureModifierNode>, SyncedModifierData<TextureModifierNode>, CustomPacketPayload {
+
+    val enabled: SyncSlot<Identifier>
+    val disabled: SyncSlot<Identifier>
+    val focused: SyncSlot<Identifier>
 
     companion object {
 
         val ID: Identifier = Key.viewportl("modifier/texture").toMc()
         val TYPE: CustomPacketPayload.Type<TextureModifier> = CustomPacketPayload.Type(ID)
 
+        val IdentifierType = ValueType(Identifier.STREAM_CODEC, Identifier::class.java)
+
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextureModifier> = StreamCodec.composite(
-            Identifier.STREAM_CODEC, { it.enabled.toMc() },
-            Identifier.STREAM_CODEC, { it.disabled.toMc() },
-            Identifier.STREAM_CODEC, { it.focused.toMc() }
+            SyncSlot.codec(IdentifierType), { it.enabled },
+            SyncSlot.codec(IdentifierType), { it.disabled },
+            SyncSlot.codec(IdentifierType), { it.focused }
         ) { enabled, disabled, focused ->
-            TextureModifierDataImpl(enabled.toKey(), disabled.toKey(), focused.toKey())
+            TextureModifierDataImpl(enabled, disabled, focused)
         }
     }
 
@@ -75,36 +98,43 @@ interface TextureModifier : ModifierData<TextureModifierNode>, CustomPacketPaylo
 
 interface TextureModifierNode : ModifierNode {
 
-    var enabled: Key
-    var disabled: Key
-    var focused: Key
+    val view: View
+    var enabled: ValueProvider<Identifier>
+    var disabled: ValueProvider<Identifier>
+    var focused: ValueProvider<Identifier>
 
 }
 
 class TextureModifierDataImpl(
-    override var enabled: Key,
-    override var disabled: Key,
-    override var focused: Key,
+    override var enabled: SyncSlot<Identifier>,
+    override var disabled: SyncSlot<Identifier>,
+    override var focused: SyncSlot<Identifier>,
 ) : TextureModifier {
 
 
     override fun create(layoutNode: LayoutNode): TextureModifierNode {
-        return TextureModifierNodeImpl(enabled, disabled, focused)
+        return TextureModifierNodeImpl(
+            enabled.resolveProvider(layoutNode.view),
+            disabled.resolveProvider(layoutNode.view),
+            focused.resolveProvider(layoutNode.view)
+        )
     }
 
     override fun update(node: TextureModifierNode) {
-        node.enabled = enabled
-        node.disabled = disabled
-        node.focused = focused
+        node.enabled = enabled.resolveProvider(node.view)
+        node.disabled = disabled.resolveProvider(node.view)
+        node.focused = focused.resolveProvider(node.view)
     }
+
+    override fun syncSlots(): List<SyncSlot<*>> = listOf(enabled, disabled, focused)
 
 }
 
 class TextureModifierNodeImpl(
-    override var enabled: Key,
-    override var disabled: Key,
-    override var focused: Key,
 ) : TextureModifierNode, ClientDrawModifierNode {
+    override var enabled: ValueProvider<Identifier>,
+    override var disabled: ValueProvider<Identifier>,
+    override var focused: ValueProvider<Identifier>,
 
     override val drawerKey: Key = ClientDrawerKeys.texture
 
