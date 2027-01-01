@@ -41,11 +41,9 @@ private fun NavigationRoot(
     paths: @DisallowComposableCalls NavPathBuilderScope.() -> Unit,
 ) {
     val scope = remember(paths) {
-        Scafall.get().logger.info("Recalculating NavigationRoot paths: $paths")
         NavPathBuilderScope().also { paths(it) }
     }
     val keysInBackstack = remember(backstack) {
-        Scafall.get().logger.info("Recalculating keys in backstack: $backstack")
         backstack.map { it }.toSet()
     }
     val lastKey = backstack.lastOrNull() ?: return
