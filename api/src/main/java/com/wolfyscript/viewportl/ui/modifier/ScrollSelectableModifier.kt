@@ -48,14 +48,6 @@ class ScrollSelectableModifierDataImpl(
 
 }
 
-class ScrollSelectableModifierNodeImpl(override val onSubmit: (selectedItem: Int) -> Unit) : ScrollSelectableModifierNode {
-
-    override fun onAttach(layoutNode: LayoutNode) {
-
-    }
-
-    override fun onDetach() {
-
-    }
+class ScrollSelectableModifierNodeImpl(override val onSubmit: (selectedItem: Int) -> Unit) : LifecycleAwareModifierNode(), ScrollSelectableModifierNode {
 
 }

@@ -9,7 +9,7 @@ import com.wolfyscript.viewportl.ui.SourceValueProvider
 import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
 import com.wolfyscript.viewportl.identifier.viewportl
-import net.minecraft.core.UUIDUtil
+import com.wolfyscript.viewportl.network.ValueTypes
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack
 fun ModifierStackBuilder.itemDisplay(stack: () -> ItemStack): ModifierStackBuilder {
     return push(
         ModifierTypes.itemDisplay.resolveOrThrow().createTypedModifier(ItemDisplayModifierDataImpl(
-            SyncSlot.local(ItemDisplayModifier.STACK_TYPE, SourceValueProvider(stack))
+            SyncSlot.local(ValueTypes.OPTIONAL_STACK, SourceValueProvider(stack))
         ))
     )
 }
@@ -33,10 +33,8 @@ interface ItemDisplayModifier : ModifierData<ItemDisplayModifierNode>, SyncedMod
         val ID: Identifier = Key.viewportl("modifier/item_display").toMc()
         val TYPE: CustomPacketPayload.Type<ItemDisplayModifier> = CustomPacketPayload.Type(ID)
 
-        internal val STACK_TYPE = ValueType(ItemStack.OPTIONAL_STREAM_CODEC, ItemStack::class.java)
-
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ItemDisplayModifier> = StreamCodec.composite(
-            SyncSlot.codec(STACK_TYPE), ItemDisplayModifier::stack,
+            SyncSlot.codec(ValueTypes.OPTIONAL_STACK), ItemDisplayModifier::stack,
         ) { stack ->
             ItemDisplayModifierDataImpl(stack)
         }
@@ -61,7 +59,7 @@ class ItemDisplayModifierDataImpl(
     override fun syncSlots(): List<SyncSlot<*>> = listOf<SyncSlot<*>>(stack)
 
     override fun create(layoutNode: LayoutNode): ItemDisplayModifierNode {
-        return ItemDisplayModifierNodeImpl(layoutNode.view, stack.resolveProvider(layoutNode.view))
+        return ItemDisplayModifierNodeImpl(stack.resolveProvider(layoutNode.view))
     }
 
     override fun update(node: ItemDisplayModifierNode) {
@@ -71,13 +69,12 @@ class ItemDisplayModifierDataImpl(
 }
 
 class ItemDisplayModifierNodeImpl(
-    override val view: View,
     override var stack: ValueProvider<ItemStack>
-) : ItemDisplayModifierNode, ClientDrawModifierNode {
+) : LifecycleAwareModifierNode(), ItemDisplayModifierNode, ClientDrawModifierNode {
 
     override val drawerKey: Key = ClientDrawerKeys.itemDisplay
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 

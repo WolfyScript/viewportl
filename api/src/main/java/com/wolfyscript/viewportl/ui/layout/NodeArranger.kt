@@ -52,6 +52,16 @@ interface NodeArranger : Measurable, Placeable {
     val absoluteOffset: Offset
 
     /**
+     * The clip rectangle that a modifier of this node declares for its subtree,
+     * resolved to viewport space by the [draw-preparation pass][com.wolfyscript.viewportl.ui.prepareDrawTree].
+     *
+     * This is `null` until the first draw-preparation pass has run for this node, or when no
+     * modifier of this node declares a clip. Drawing and hit-testing intersect it with the
+     * clips inherited from ancestor nodes to skip content outside the visible area.
+     */
+    val clipBounds: DrawBounds?
+
+    /**
      * Remeasures the [Node] based on the given [constraints] (if they are different from the previous constraints).
      *
      * @return whether the size of the node has changed or not. true if it has; false otherwise

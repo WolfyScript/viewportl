@@ -6,6 +6,7 @@ import com.wolfyscript.scafall.wrappers.minecraft.snapshot
 import com.wolfyscript.scafall.wrappers.world.items.ItemStackSnapshot
 import com.wolfyscript.viewportl.identifier.viewportl
 import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.network.ValueTypes
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SourceValueProvider
@@ -45,7 +46,7 @@ fun ModifierStackBuilder.slotInput(
         canPlace,
         canTake,
         onValueChange,
-        SyncSlot.local(SlotInputModifier.STACK_TYPE, SourceValueProvider { value().unwrap() })
+        SyncSlot.local(ValueTypes.OPTIONAL_STACK, SourceValueProvider { value().unwrap() })
     )
 )
 
@@ -72,10 +73,8 @@ interface SlotInputModifier : ModifierData<SlotInputModifierNode>, SyncedModifie
         val ID: Identifier = Key.viewportl("modifier/slot_input").toMc()
         val TYPE: CustomPacketPayload.Type<SlotInputModifier> = CustomPacketPayload.Type(ID)
 
-        internal val STACK_TYPE = ValueType(ItemStack.OPTIONAL_STREAM_CODEC, ItemStack::class.java)
-
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, SlotInputModifier> = StreamCodec.composite(
-            SyncSlot.codec(STACK_TYPE), SlotInputModifier::stack,
+            SyncSlot.codec(ValueTypes.OPTIONAL_STACK), SlotInputModifier::stack,
         ) { stack ->
             SlotInputModifierDataImpl(
                 canPlace = { true },
@@ -113,7 +112,6 @@ class SlotInputModifierDataImpl(
 
     override fun create(layoutNode: LayoutNode): SlotInputModifierNode {
         return SlotInputModifierNodeImpl(
-            layoutNode.view,
             canPlace,
             canTake,
             onValueChange,
@@ -131,18 +129,17 @@ class SlotInputModifierDataImpl(
 }
 
 class SlotInputModifierNodeImpl(
-    override val view: View,
     override var canPlace: (stack: ItemStackSnapshot) -> Boolean,
     override var canTake: (stack: ItemStackSnapshot) -> Boolean,
     override var onValueChange: (stack: ItemStackSnapshot) -> Unit,
     override var stack: ValueProvider<ItemStack>,
-) : SlotInputModifierNode, ClientDrawModifierNode {
+) : LifecycleAwareModifierNode(), SlotInputModifierNode, ClientDrawModifierNode {
 
     override val drawerKey: Key = ClientDrawerKeys.slotInput
 
     private var previousScope: InventoryDrawScope? = null
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
     }
 
     override fun onMeasurementsChanged() {

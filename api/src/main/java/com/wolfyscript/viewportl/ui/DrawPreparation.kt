@@ -66,7 +66,7 @@ private fun prepareNode(
         // parentInner -> mod0 -> ... -> modN -> nodeInner.
         // The node's inner coordinate system is therefore NOT an ancestor of the modifier's
         // coordinates, so the offset has to be calculated relative to the parent's inner
-        // coordinate system (exactly like the original per-frame renderer did).
+        // coordinate system.
         val coords = modifierStack.getClosestCoordinateSystemFor(modifier)
             ?: node.arranger.innerCoordinateSystem
         val offset = if (parentInner == null) {

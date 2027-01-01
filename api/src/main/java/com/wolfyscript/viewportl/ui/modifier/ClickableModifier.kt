@@ -17,34 +17,16 @@ import net.minecraft.resources.Identifier
  * @return This [ModifierStackBuilder] with the clickable modifier appended to its data stack.
  */
 fun ModifierStackBuilder.clickable(onClick: () -> Unit): ModifierStackBuilder {
-    return push(ModifierTypes.clickable, ClickableModifierDataImpl(InteractionCallback.LocalInteractionCallback(onClick)))
+    return push(ModifierTypes.clickable, ClickableModifierData(InteractionCallback.LocalInteractionCallback(onClick)))
 }
 
 /**
- * The receiver scope for click interaction callbacks.
- */
-interface PointerEventScope
-
-/**
- * Modifier data for a clickable node.
+ * A clickable modifier: makes its node a click target.
  *
- * The wire format is a **marker** without any state: when a node's content is synced to
- * a remote viewer, the client derives the interaction address from its own tree — the
- * owner node's [id][com.wolfyscript.viewportl.ui.LayoutNode.id] and this modifier's index
- * among the node's clickable modifiers — and reports interactions back to the server via
- * [InvokeInteraction][com.wolfyscript.viewportl.network.InvokeInteraction].
  */
-interface ClickableModifier : ModifierData<ClickableModifierNode>, CustomPacketPayload {
+interface ClickableModifier : CustomPacketPayload {
 
     val interactionCallback: InteractionCallback
-
-}
-
-interface ClickableModifierNode : ModifierNode {
-
-    var interactionCallback: InteractionCallback
-
-    fun PointerEventScope.onClickInteraction(x: Int, y: Int)
 
 }
 
@@ -66,52 +48,46 @@ interface InteractionCallback {
 
 }
 
-class ClickableModifierDataImpl(
+class ClickableModifierData(
     override val interactionCallback: InteractionCallback = InteractionCallback.NoOpInteractionCallback,
-) : ClickableModifier, CustomPacketPayload {
+) : ClickableModifier, ModifierData<ClickableModifierNodeImpl>, CustomPacketPayload {
 
     companion object {
 
         val ID: Identifier = Key.viewportl("clickable").toMc()
-        val TYPE: CustomPacketPayload.Type<ClickableModifierDataImpl> = CustomPacketPayload.Type(ID)
+        val TYPE: CustomPacketPayload.Type<ClickableModifierData> = CustomPacketPayload.Type(ID)
 
         /**
          * Wire codec: a marker without any state. The local action is never encoded;
          * the interaction address (node id, clickable index) is derived by the client
          * from its own tree.
          */
-        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ClickableModifierDataImpl> = StreamCodec.of(
+        val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ClickableModifierData> = StreamCodec.of(
             { _, _ ->
                 // Currently nothing to encode
             },
             {
-                ClickableModifierDataImpl()
+                ClickableModifierData()
             }
         )
 
     }
 
-    override fun create(layoutNode: LayoutNode): ClickableModifierNode {
+    override fun create(layoutNode: LayoutNode): ClickableModifierNodeImpl {
         return ClickableModifierNodeImpl(interactionCallback)
     }
 
-    override fun update(node: ClickableModifierNode) {
+    override fun update(node: ClickableModifierNodeImpl) {
         node.interactionCallback = interactionCallback
     }
 
-    override fun type(): CustomPacketPayload.Type<ClickableModifierDataImpl> = TYPE
+    override fun type(): CustomPacketPayload.Type<ClickableModifierData> = TYPE
 
 }
 
 class ClickableModifierNodeImpl(
-    override var interactionCallback: InteractionCallback,
-) : ClickableModifierNode {
-
-    override fun onAttach(layoutNode: LayoutNode) {
-    }
-
-    override fun onDetach() {
-    }
+    var interactionCallback: InteractionCallback
+) : LifecycleAwareModifierNode(), MouseInteractionAwareModifierNode {
 
     override fun PointerEventScope.onClickInteraction(x: Int, y: Int) {
         interactionCallback.invoke()
@@ -119,18 +95,13 @@ class ClickableModifierNodeImpl(
 
 }
 
-class PointerEventScopeImpl() : PointerEventScope {
-
-
-}
-
 internal fun Registry<ModifierType<*, *>>.registerClickableModifier() {
     register(
         ModifierTypes.clickable.key.key,
         createModifierType(
-            ClickableModifierDataImpl::class.java,
-            ClickableModifierNode::class.java,
-            ClickableModifierDataImpl.STREAM_CODEC
+            ClickableModifierData::class.java,
+            ClickableModifierNodeImpl::class.java,
+            ClickableModifierData.STREAM_CODEC
         )
     )
 }

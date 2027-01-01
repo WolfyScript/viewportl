@@ -50,7 +50,7 @@ class LayoutModifierData(
 }
 
 class CustomLayoutModifierNode(val layoutFn: LayoutModifyScope.(Constraints) -> LayoutModification) :
-    LayoutModifierNode {
+    LifecycleAwareModifierNode(), LayoutModifierNode {
 
     override fun LayoutModifyScope.modify(
         constraints: Constraints,
@@ -58,7 +58,7 @@ class CustomLayoutModifierNode(val layoutFn: LayoutModifyScope.(Constraints) -> 
         return layoutFn(constraints)
     }
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
 
     }
 

@@ -7,7 +7,7 @@ import com.wolfyscript.viewportl.gui.interaction.InteractionContext
 import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
 import com.wolfyscript.viewportl.ui.Node
 import com.wolfyscript.viewportl.ui.layout.Offset
-import com.wolfyscript.viewportl.ui.modifier.ClickableModifierNode
+import com.wolfyscript.viewportl.ui.modifier.MouseInteractionAwareModifierNode
 import com.wolfyscript.viewportl.ui.modifier.ScrollSelectableModifierNode
 import com.wolfyscript.viewportl.ui.modifier.SlotInputModifierNode
 import java.util.UUID
@@ -88,7 +88,7 @@ abstract class InvUIInteractionHandler<C: InteractionContext> : InteractionHandl
                     totalOffset += currentNode.arranger.outerPosition
                     intersects = true
 
-                    node.modifierStack.firstOfType(ClickableModifierNode::class)?.let {
+                    node.modifierStack.firstOfType(MouseInteractionAwareModifierNode::class)?.let {
                         with(it) {
                             scope.onClickInteraction(x, y)
                         }

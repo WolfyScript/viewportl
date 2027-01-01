@@ -131,20 +131,12 @@ class TextureModifierDataImpl(
 }
 
 class TextureModifierNodeImpl(
-) : TextureModifierNode, ClientDrawModifierNode {
     override var enabled: ValueProvider<Identifier>,
     override var disabled: ValueProvider<Identifier>,
     override var focused: ValueProvider<Identifier>,
+) : LifecycleAwareModifierNode(), TextureModifierNode, ClientDrawModifierNode {
 
     override val drawerKey: Key = ClientDrawerKeys.texture
-
-    override fun onAttach(layoutNode: LayoutNode) {
-
-    }
-
-    override fun onDetach() {
-
-    }
 
 }
 

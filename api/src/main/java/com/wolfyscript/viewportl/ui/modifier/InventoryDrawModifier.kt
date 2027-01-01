@@ -89,7 +89,7 @@ class InventoryDrawModifierDataImpl(
 
 class InventoryDrawModifierNodeImpl(
     internal var onDraw: InventoryDrawScope.() -> Unit
-) : InventoryDrawModifierNode {
+) : LifecycleAwareModifierNode(), InventoryDrawModifierNode {
 
     private var previousScope: InventoryDrawScope? = null
 
@@ -110,7 +110,7 @@ class InventoryDrawModifierNodeImpl(
         }
     }
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
 
     }
 

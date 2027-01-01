@@ -77,7 +77,7 @@ class PaddingModifierNode(
     internal var top: Dp = Dp.Zero,
     internal var end: Dp = Dp.Zero,
     internal var bottom: Dp = Dp.Zero,
-) : LayoutModifierNode {
+) : LifecycleAwareModifierNode(), LayoutModifierNode {
 
     override fun LayoutModifyScope.modify(
         constraints: Constraints,
@@ -117,7 +117,7 @@ class PaddingModifierNode(
         return childIntrinsicMaxHeight((width - horizontal).coerceAtLeast(Dp.Zero)) + vertical
     }
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
 
     }
 

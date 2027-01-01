@@ -1,7 +1,7 @@
 package com.wolfyscript.viewportl.ui
 
 import androidx.compose.runtime.AbstractApplier
-import com.wolfyscript.viewportl.runtime.CompositionSync
+import com.wolfyscript.viewportl.network.CompositionSync
 
 /**
  * An [androidx.compose.runtime.Applier] that dispatches every node operation to a local model and optional network sync.
@@ -43,6 +43,7 @@ class CompositeNodeApplier(
     }
 
     override fun onBeginChanges() {
+        model.onBeginChanges()
         sync?.onCompositionBegin()
     }
 

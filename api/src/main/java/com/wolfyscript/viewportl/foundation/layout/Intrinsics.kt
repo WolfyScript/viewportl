@@ -125,7 +125,7 @@ class IntrinsicsWidthModifierNode(
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 
@@ -205,7 +205,7 @@ class IntrinsicsHeightModifierNode(
     var enforceIncoming: Boolean,
 ) : LayoutModifierNode, ModifierNode {
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 

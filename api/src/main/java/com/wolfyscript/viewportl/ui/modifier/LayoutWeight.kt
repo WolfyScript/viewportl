@@ -46,7 +46,7 @@ class LayoutWeightNode(
     var fill: Boolean,
 ) : ModifierNode, ScopeDataModifierNode {
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 

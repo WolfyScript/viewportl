@@ -22,7 +22,7 @@ class ModifierStackImpl() : ModifierStack {
             if (prev::class.java == next::class.java) {
                 return UpdateNode
             }
-            return ReuseNode
+            return ReplaceNode
         }
     }
 
@@ -93,7 +93,10 @@ class ModifierStackImpl() : ModifierStack {
                     }
 
                     ReplaceNode -> {
-                        structuralChange(layoutNode)
+                        // The diff reconciles the whole stack at once, so there is nothing
+                        // left for this loop to do.
+                        structuralChange(layoutNode, previousData)
+                        return
                     }
                 }
             }
@@ -104,35 +107,66 @@ class ModifierStackImpl() : ModifierStack {
                 val modifier = newData.value.create(layoutNode)
                 modifiers += modifier
                 if (attached) {
-                    modifier.onAttach(layoutNode)
+                    if (modifier is LifecycleAwareModifierNode) {
+                        modifier.attach(layoutNode)
+                    }
                 }
             }
         } else if (data.isEmpty()) {
             invalidateCache()
             for (node in modifiers) {
-                node.onDetach()
+                if (node is LifecycleAwareModifierNode) {
+                    node.detach()
+                }
             }
             modifiers.clear()
         } else {
-            structuralChange(layoutNode)
+            structuralChange(layoutNode, previousData)
         }
 
     }
 
-    private fun structuralChange(layoutNode: LayoutNode) {
+    /**
+     * Reconciles the [modifiers] with the new [data], reusing as many nodes as possible:
+     * nodes of structurally equal entries are kept untouched, nodes of entries with the same
+     * modifier-data class are reused and updated in place, and only the remaining slots are
+     * created or detached (see [ModifierStackDiff]).
+     */
+    private fun structuralChange(layoutNode: LayoutNode, previousData: List<TypedModifier<*, *>>) {
         invalidateCache()
-        // TODO: Structural update, for now just remove all and readd new
-        for (node in modifiers) {
-            node.onDetach()
+        val plan = ModifierStackDiff.compute(previousData, data)
+
+        // Nodes without a slot in the new stack are detached and dropped.
+        for (oldIndex in plan.removedOldIndices) {
+            (modifiers[oldIndex] as? LifecycleAwareModifierNode)?.detach()
+        }
+
+        // Rebuild the stack in the new order, reusing the matched nodes.
+        val newModifiers = ArrayList<ModifierNode>(data.size)
+        for (op in plan.ops) {
+            val modifier = when (op) {
+                is ModifierStackDiff.Op.Reuse -> {
+                    val existing = modifiers[op.oldIndex]
+                    if (op.update) {
+                        updateModifierUnsafe(data[op.newIndex], existing)
+                    }
+                    existing
+                }
+
+                is ModifierStackDiff.Op.Create -> {
+                    data[op.newIndex].value.create(layoutNode).also { created ->
+                        if (attached) {
+                            if (created is LifecycleAwareModifierNode) {
+                                created.attach(layoutNode)
+                            }
+                        }
+                    }
+                }
+            }
+            newModifiers += modifier
         }
         modifiers.clear()
-        for (modifierData in data) {
-            val modifier = modifierData.value.create(layoutNode)
-            modifiers += modifier
-            if (attached) {
-                modifier.onAttach(layoutNode)
-            }
-        }
+        modifiers += newModifiers
     }
 
     private fun <T : ModifierData<N>, N : ModifierNode> updateModifierUnsafe(
@@ -358,7 +392,7 @@ class ModifierStackImpl() : ModifierStack {
         attached = false
 
         for (modifier in modifiers) {
-            modifier.onDetach()
+            (modifier as? LifecycleAwareModifierNode)?.detach()
         }
     }
 
@@ -367,7 +401,7 @@ class ModifierStackImpl() : ModifierStack {
      */
     fun onNodeAttach(node: LayoutNode) {
         for (modifier in modifiers) {
-            modifier.onAttach(node)
+            (modifier as? LifecycleAwareModifierNode)?.attach(node)
         }
 
         attached = true
@@ -404,6 +438,22 @@ class SimpleModifierStackBuilder : ModifierStackBuilder {
     ): ModifierStackBuilder {
         stack.add(TypedModifier(type.resolveOrThrow(), modifier))
         return this
+    }
+
+    /**
+     * Structural equality on the modifier data: composition rebuilds the builder on every
+     * recomposition, and the reusable node's update block compares it structurally (see
+     * [androidx.compose.runtime.Updater.set]). Equal builders (same stable, remembered data)
+     * therefore skip the modifier re-registration and keep the value sync stable.
+     */
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is SimpleModifierStackBuilder) return false
+        return stack == other.stack
+    }
+
+    override fun hashCode(): Int {
+        return stack.hashCode()
     }
 
 }

@@ -38,14 +38,15 @@ fun Layout(modifier: ModifierStackBuilder, content: @Composable () -> Unit, meas
             Node.Constructor(view as ComposedView)
         },
         update = {
-            // The blocks only run when the value actually changes (or on first
-            // insertion), so onNodeContentChanged is a no-op for unchanged nodes
-            // and for nodes that have not been sent yet (cache miss).
-            set(measurePolicy) {
+            init {
+                this.measurePolicy = measurePolicy
+                this.modifiers = modifier
+            }
+            update(measurePolicy) {
                 this.measurePolicy = measurePolicy
                 (view as? NodeChangeTarget)?.onNodeContentChanged(this as LayoutNode)
             }
-            set(modifier) {
+            update(modifier) {
                 this.modifiers = modifier
                 (view as? NodeChangeTarget)?.onNodeContentChanged(this as LayoutNode)
             }

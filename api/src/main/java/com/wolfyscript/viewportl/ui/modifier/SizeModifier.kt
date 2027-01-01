@@ -145,7 +145,7 @@ class SizeModifierNode(
     val maxWidth: Dp = Dp.Unspecified,
     val maxHeight: Dp = Dp.Unspecified,
     val enforceIncoming: Boolean,
-) : LayoutModifierNode, ModifierNode {
+) : LifecycleAwareModifierNode(), LayoutModifierNode, ModifierNode {
 
     private fun targetConstraints(outerMaxWidth: Dp, outerMaxHeight: Dp): Constraints {
         val maxWidth: Dp = if (maxWidth.isSpecified) {
@@ -180,7 +180,7 @@ class SizeModifierNode(
         )
     }
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
 
     }
 
@@ -292,9 +292,9 @@ class DefaultMinSizeModifier(
 class DefaultMinSizeModifierNode(
     var minWidth: Dp = Dp.Unspecified,
     var minHeight: Dp = Dp.Unspecified,
-) : ModifierNode, LayoutModifierNode {
+) : LifecycleAwareModifierNode(), LayoutModifierNode {
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 
@@ -362,7 +362,7 @@ class FillModifierData(
 class FillModifierNode(
     var direction: FillDirection,
     var fraction: Float,
-) : LayoutModifierNode {
+) : LifecycleAwareModifierNode(), LayoutModifierNode {
 
     override fun LayoutModifyScope.modify(constraints: Constraints): LayoutModification {
         val correctFraction = fraction.coerceIn(0f, 1f)
@@ -391,7 +391,7 @@ class FillModifierNode(
         }
     }
 
-    override fun onAttach(layoutNode: LayoutNode) {
+    override fun onAttach() {
 
     }
 

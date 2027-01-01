@@ -4,6 +4,7 @@ import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.identifier.viewportl
 import com.wolfyscript.viewportl.network.ValueType
+import com.wolfyscript.viewportl.network.ValueTypes
 import com.wolfyscript.viewportl.runtime.View
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SyncSlot
@@ -84,15 +85,9 @@ interface ScrollModifier : ModifierData<ScrollModifierNode>, SyncedModifierData<
         val ID: Identifier = Key.viewportl("modifier/scroll").toMc()
         val TYPE: CustomPacketPayload.Type<ScrollModifier> = CustomPacketPayload.Type(ID)
 
-        /**
-         * The value type of the scroll offsets. The primitive `float` codec decodes to a boxed
-         * [java.lang.Float], so the class must be the boxed type for the client's type checks.
-         */
-        internal val OFFSET_TYPE = ValueType(ByteBufCodecs.FLOAT, Float::class.javaObjectType)
-
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ScrollModifier> = StreamCodec.composite(
-            SyncSlot.codec(OFFSET_TYPE), { it.verticalOffset },
-            SyncSlot.codec(OFFSET_TYPE), { it.horizontalOffset },
+            SyncSlot.codec(ValueTypes.FLOAT), { it.verticalOffset },
+            SyncSlot.codec(ValueTypes.FLOAT), { it.horizontalOffset },
             ByteBufCodecs.INT, { it.scrollRate },
             ByteBufCodecs.BOOL, { it.vertical },
             ByteBufCodecs.BOOL, { it.horizontal },
@@ -179,7 +174,6 @@ class ScrollModifierDataImpl(
 
     override fun create(layoutNode: LayoutNode): ScrollModifierNode {
         return ScrollModifierNodeImpl(
-            view = layoutNode.view,
             verticalOffset = verticalOffset.resolveProvider(layoutNode.view),
             horizontalOffset = horizontalOffset.resolveProvider(layoutNode.view),
             onVerticalOffsetChange = onVerticalOffsetChange,
@@ -203,7 +197,6 @@ class ScrollModifierDataImpl(
 }
 
 class ScrollModifierNodeImpl(
-    override val view: View,
     override var verticalOffset: ValueProvider<Float>,
     override var horizontalOffset: ValueProvider<Float>,
     override var onVerticalOffsetChange: (Float) -> Unit,
@@ -211,14 +204,14 @@ class ScrollModifierNodeImpl(
     override var scrollRate: Int,
     override var vertical: Boolean,
     override var horizontal: Boolean,
-) : ScrollModifierNode {
+) : LifecycleAwareModifierNode(), ScrollModifierNode {
 
     override var contentWidth: Dp = Dp.Zero
     override var contentHeight: Dp = Dp.Zero
     override var viewportWidth: Dp = Dp.Zero
     override var viewportHeight: Dp = Dp.Zero
 
-    override fun onAttach(layoutNode: LayoutNode) {}
+    override fun onAttach() {}
 
     override fun onDetach() {}
 

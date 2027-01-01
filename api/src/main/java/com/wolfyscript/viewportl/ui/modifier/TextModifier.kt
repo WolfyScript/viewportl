@@ -174,7 +174,7 @@ class TextModifierDataImpl(
     override fun syncSlots(): List<SyncSlot<*>> = listOf(scale, value)
 
     override fun create(layoutNode: LayoutNode): TextModifierNode {
-        return TextModifierNodeImpl(layoutNode.view, scale.resolveProvider(layoutNode.view), value.resolveProvider(layoutNode.view))
+        return TextModifierNodeImpl(scale.resolveProvider(layoutNode.view), value.resolveProvider(layoutNode.view))
     }
 
     override fun update(node: TextModifierNode) {
@@ -185,16 +185,11 @@ class TextModifierDataImpl(
 }
 
 class TextModifierNodeImpl(
-    override val view: View,
     override var scale: ValueProvider<TextScale>,
     override var value: ValueProvider<Component>,
-) : TextModifierNode, ClientDrawModifierNode {
+) : LifecycleAwareModifierNode(), TextModifierNode, ClientDrawModifierNode {
 
     override val drawerKey: Key = ClientDrawerKeys.text
-
-    override fun onAttach(layoutNode: LayoutNode) {}
-
-    override fun onDetach() {}
 
 }
 
