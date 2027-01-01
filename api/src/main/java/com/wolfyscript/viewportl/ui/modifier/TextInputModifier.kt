@@ -4,8 +4,6 @@ import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
 import com.wolfyscript.viewportl.identifier.viewportl
 import com.wolfyscript.viewportl.network.ValueTypes
-import com.wolfyscript.viewportl.runtime.ClientLocalViewBackend
-import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
@@ -98,14 +96,6 @@ interface TextInputModifier : ModifierData<TextInputModifierNode>, SyncedModifie
         const val OP_SET_FOCUS = 4
         const val OP_CLEAR_FOCUS = 5
 
-        /**
-         * Factory for the client-side node variant
-         *
-         * TODO: Create a general purpose modifier factory
-         */
-        @Volatile
-        var clientNodeFactory: ((TextInputModifierDataImpl, LayoutNode) -> TextInputModifierNode)? = null
-
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, TextInputModifier> = StreamCodec.composite(
             SyncSlot.codec(ValueTypes.STRING), { it.value },
             SyncSlot.codec(ValueTypes.STRING), { it.placeholder },
@@ -116,6 +106,23 @@ interface TextInputModifier : ModifierData<TextInputModifierNode>, SyncedModifie
             TextFieldColors.STREAM_CODEC, { it.colors },
         ) { value, placeholder, maxLength, enabled, readOnly, masked, colors ->
             TextInputModifierDataImpl(value, placeholder, maxLength, enabled, readOnly, masked, colors, null, {}) {}
+        }
+
+        init {
+            ServerModifierFactory.registerFactory(TextInputModifierDataImpl::class.java) { data, layoutNode ->
+                TextInputModifierNodeImpl(
+                    value = data.value.resolveProvider(layoutNode.view),
+                    placeholder = data.placeholder.resolveProvider(layoutNode.view),
+                    maxLength = data.maxLength,
+                    enabled = data.enabled,
+                    readOnly = data.readOnly,
+                    masked = data.masked,
+                    colors = data.colors,
+                    onSubmit = data.onSubmit,
+                    onValueChange = data.onValueChange,
+                    onFocusChanged = data.onFocusChanged,
+                )
+            }
         }
 
     }
@@ -133,9 +140,7 @@ interface TextInputModifier : ModifierData<TextInputModifierNode>, SyncedModifie
  * This is the server-side node contract: composition produces it (see
  * [TextInputModifierDataImpl.create]) and it applies the edit/focus operations reported by
  * the client. The client environment instead produces a client-side variant (see
- * `ClientTextInputModifierNode` in the api client source set, produced through
- * [TextInputModifier.clientNodeFactory]) that adds the mouse and keyboard interaction
- * handlers (focus, cursor placement, selection).
+ * `ClientTextInputModifierNode` in the api client source set).
  */
 interface TextInputModifierNode : ModifierNode {
 
@@ -191,27 +196,6 @@ class TextInputModifierDataImpl(
 ) : TextInputModifier {
 
     override fun syncSlots(): List<SyncSlot<*>> = listOf(value, placeholder)
-
-    override fun create(layoutNode: LayoutNode): TextInputModifierNode {
-        // TODO: General purpose modifier factory instead of this!
-        val factory = TextInputModifier.clientNodeFactory
-        val backend = layoutNode.view.backend
-        if (factory != null && (backend is ClientRemoteViewBackend || backend is ClientLocalViewBackend)) {
-            return factory(this, layoutNode)
-        }
-        return TextInputModifierNodeImpl(
-            value = value.resolveProvider(layoutNode.view),
-            placeholder = placeholder.resolveProvider(layoutNode.view),
-            maxLength = maxLength,
-            enabled = enabled,
-            readOnly = readOnly,
-            masked = masked,
-            colors = colors,
-            onSubmit = onSubmit,
-            onValueChange = onValueChange,
-            onFocusChanged = onFocusChanged,
-        )
-    }
 
     override fun update(node: TextInputModifierNode) {
         if (node is TextInputModifierNodeImpl) {

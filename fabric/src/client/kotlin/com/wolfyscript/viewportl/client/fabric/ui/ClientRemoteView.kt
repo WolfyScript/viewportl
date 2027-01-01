@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.client.fabric.ui
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.Scafall
+import com.wolfyscript.viewportl.client.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.client.runtime.SnapshotValueSyncReceiver
 import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
 import com.wolfyscript.viewportl.network.*
@@ -232,15 +233,6 @@ class ClientRemoteView(
         )
         cursor = payload.cursorSlot.resolveProvider(this)
         requireLayout = true
-    }
-
-    /**
-     * The carried (cursor) stack of the server-authoritative interaction state, or `null` when
-     * it has not been received (yet) or is empty. Read by the screen to draw it at the mouse
-     * position (see [ViewportlClientUIScreen]).
-     */
-    fun cursorStack(): ItemStack? {
-        return cursor.value
     }
 
     fun handleValueUpdate(payload: ValueUpdate) {

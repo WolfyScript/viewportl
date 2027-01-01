@@ -7,11 +7,15 @@ import com.wolfyscript.viewportl.network.CompositionSync
 import com.wolfyscript.viewportl.ui.CompositeNodeApplier
 import com.wolfyscript.viewportl.ui.ModelNodeApplier
 import com.wolfyscript.viewportl.ui.Node
+import com.wolfyscript.viewportl.ui.modifier.ModifierFactory
+import com.wolfyscript.viewportl.ui.modifier.ServerModifierFactory
 
 /**
  * The backend of the view that defines how the view is managed and rendered.
  */
 interface ViewBackend {
+
+    val modifierFactory: ModifierFactory
 
     fun onInit(runtime: UIRuntime, view: ComposedView)
 
@@ -50,6 +54,8 @@ class ServerInventoryViewBackend(
     val interactionHandler: InteractionHandler<*>
 ) : ComposingViewBackend {
 
+    override val modifierFactory: ModifierFactory = ServerModifierFactory
+
     override val nodeApplierSupplier: (root: Node, view: ComposedView) -> CompositeNodeApplier =
         { root, view ->
             CompositeNodeApplier(root, model = ModelNodeApplier(root))
@@ -72,11 +78,13 @@ class ServerInventoryViewBackend(
 
 /**
  * Represents the server-side backend for views that are composed on the server and send to the client.
- * The [ClientRemoteViewBackend] then receives the composition, handles the layout and the rendering.
+ * The [com.wolfyscript.viewportl.client.runtime.ClientRemoteViewBackend] then receives the composition, handles the layout and the rendering.
  */
 class ServerComposeViewBackend(
     override val content: @Composable () -> Unit,
 ) : ComposingViewBackend {
+
+    override val modifierFactory: ModifierFactory = ServerModifierFactory
 
     override val nodeApplierSupplier: (root: Node, view: ComposedView) -> CompositeNodeApplier =
         { root, view ->
@@ -106,67 +114,3 @@ class ServerComposeViewBackend(
 
 }
 
-/**
- * Represents a client-side backend for views that are received from the server's [ServerComposeViewBackend].
- * It manages the layout and renders the UI to the associated screen.
- */
-class ClientRemoteViewBackend : ViewBackend {
-
-    override fun onInit(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-
-    }
-
-    override fun onOpen(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-
-    }
-
-    override fun onDispose(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-
-    }
-
-}
-
-/**
- * Represents a client-side backend for views that are fully managed on the client-side.
- * The composition, layout, and rendering happens on the client and works without a server.
- */
-class ClientLocalViewBackend(
-    override val content: @Composable () -> Unit,
-) : ComposingViewBackend {
-
-    override val nodeApplierSupplier: (root: Node, view: ComposedView) -> CompositeNodeApplier =
-        { root, view ->
-            CompositeNodeApplier(root, model = ModelNodeApplier(root))
-        }
-
-    override fun onInit(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-        TODO("Not yet implemented")
-    }
-
-    override fun onOpen(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-        TODO("Not yet implemented")
-    }
-
-    override fun onDispose(
-        runtime: UIRuntime,
-        view: ComposedView,
-    ) {
-        TODO("Not yet implemented")
-    }
-
-}

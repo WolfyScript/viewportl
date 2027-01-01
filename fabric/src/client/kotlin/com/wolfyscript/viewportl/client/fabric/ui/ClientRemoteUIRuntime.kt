@@ -6,7 +6,7 @@ import com.wolfyscript.viewportl.gui.model.DataStoreMap
 import com.wolfyscript.viewportl.gui.model.SimpleDataStoreMap
 import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CustomUIClose
-import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
+import com.wolfyscript.viewportl.client.runtime.ClientRemoteViewBackend
 import com.wolfyscript.viewportl.runtime.CompositionRuntime
 import com.wolfyscript.viewportl.runtime.UIRuntime
 import kotlinx.coroutines.Job

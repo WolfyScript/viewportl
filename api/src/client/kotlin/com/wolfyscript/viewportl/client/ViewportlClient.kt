@@ -14,7 +14,7 @@ interface ViewportlClient : Module, Client {
     val uiFactory: ClientUIFactory
 
     override fun onInit() {
-        TextInputModifier.clientNodeFactory = ClientTextInputModifierNodeImpl::create
+        ClientTextInputModifierNodeImpl.register()
     }
 
     override fun onLoad() { }

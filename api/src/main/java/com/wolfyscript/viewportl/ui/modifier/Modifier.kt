@@ -23,7 +23,9 @@ interface ModifierData<N : ModifierNode> {
      *
      * @return A newly instantiated [ModifierNode] of type [N] populated with the stored modifier values.
      */
-    fun create(layoutNode: LayoutNode): N
+    fun create(layoutNode: LayoutNode): N {
+        return layoutNode.view.backend.modifierFactory.create(this, layoutNode)
+    }
 
     /**
      * Applies the modifier values stored in this data holder to an existing [ModifierNode] instance.

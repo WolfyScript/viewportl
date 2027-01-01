@@ -17,10 +17,6 @@ import kotlin.math.floor
 
 /**
  * The client-side [TextInputModifierNode] variant.
- *
- * The client environment produces this variant for wire-decoded modifier data (see
- * [TextInputModifier.clientNodeFactory]). Interactions live here because they are client-side:
- * focus, the cursor and the selection are client state, and the input value is sent to the server.
  */
 interface ClientTextInputModifierNode :
     TextInputModifierNode,
@@ -80,21 +76,23 @@ class ClientTextInputModifierNodeImpl(
         private const val KEY_V = 118
         private const val KEY_X = 120
 
-        fun create(data: TextInputModifierDataImpl, layoutNode: LayoutNode): ClientTextInputModifierNode {
-            val view = layoutNode.view
-            return ClientTextInputModifierNodeImpl(
-                value = data.value.resolveProvider(view),
-                localValue = mutableStateOf(""),
-                placeholder = data.placeholder.resolveProvider(view),
-                maxLength = data.maxLength,
-                enabled = data.enabled,
-                readOnly = data.readOnly,
-                masked = data.masked,
-                colors = data.colors,
-                onValueChange = data.onValueChange,
-                onSubmit = data.onSubmit,
-                onFocusChanged = data.onFocusChanged,
-            )
+        fun register() {
+            ClientModifierFactory.registerFactory(TextInputModifierDataImpl::class.java) { data, layoutNode ->
+                val view = layoutNode.view
+                ClientTextInputModifierNodeImpl(
+                    value = data.value.resolveProvider(view),
+                    localValue = mutableStateOf(""),
+                    placeholder = data.placeholder.resolveProvider(view),
+                    maxLength = data.maxLength,
+                    enabled = data.enabled,
+                    readOnly = data.readOnly,
+                    masked = data.masked,
+                    colors = data.colors,
+                    onValueChange = data.onValueChange,
+                    onSubmit = data.onSubmit,
+                    onFocusChanged = data.onFocusChanged,
+                )
+            }
         }
 
     }
