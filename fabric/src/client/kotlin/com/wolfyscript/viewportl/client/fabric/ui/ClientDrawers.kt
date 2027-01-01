@@ -2,10 +2,16 @@ package com.wolfyscript.viewportl.client.fabric.ui
 
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.scafall.registry.Registry
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.BackgroundDrawer
 import com.wolfyscript.viewportl.client.fabric.ui.graphics.ItemDisplayDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.PlayerFaceDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.ScrollbarDrawer
 import com.wolfyscript.viewportl.client.fabric.ui.graphics.SlotInputDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.SliderDrawer
 import com.wolfyscript.viewportl.client.fabric.ui.graphics.TextDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.TextFieldContentDrawer
 import com.wolfyscript.viewportl.client.fabric.ui.graphics.TextureDrawer
+import com.wolfyscript.viewportl.client.fabric.ui.graphics.TooltipDrawer
 import com.wolfyscript.viewportl.registry.ViewportlRegistryTypes
 import com.wolfyscript.viewportl.ui.modifier.*
 
@@ -30,9 +36,15 @@ object ClientDrawers {
 
         registry = ViewportlRegistryTypes.clientDrawers.resolveOrThrow()
         registry!!.register(ClientDrawerKeys.texture, TextureDrawer)
+        registry!!.register(ClientDrawerKeys.background, BackgroundDrawer)
         registry!!.register(ClientDrawerKeys.itemDisplay, ItemDisplayDrawer)
         registry!!.register(ClientDrawerKeys.text, TextDrawer)
         registry!!.register(ClientDrawerKeys.slotInput, SlotInputDrawer)
+        registry!!.register(ClientDrawerKeys.scrollbar, ScrollbarDrawer)
+        registry!!.register(ClientDrawerKeys.textInput, TextFieldContentDrawer)
+        registry!!.register(ClientDrawerKeys.tooltip, TooltipDrawer)
+        registry!!.register(ClientDrawerKeys.slider, SliderDrawer)
+        registry!!.register(ClientDrawerKeys.playerFace, PlayerFaceDrawer)
     }
 
     /**

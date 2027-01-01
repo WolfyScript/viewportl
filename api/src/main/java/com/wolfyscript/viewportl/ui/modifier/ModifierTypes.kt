@@ -22,11 +22,16 @@ import com.wolfyscript.viewportl.identifier.viewportl
 object ModifierTypes {
 
     // interaction, custom lambda
-    val clickable = create<ClickableModifier, ClickableModifierNode>("clickable")
+    val clickable = create<ClickableModifierData, ClickableModifierNodeImpl>("clickable")
     val inventoryDraw = create<InventoryDrawModifierData<InventoryDrawModifierNode>, InventoryDrawModifierNode>("inventory_draw")
     val layout = create<LayoutModifierData, LayoutModifierNode>("layout")
     val slot = create<SlotInputModifier, SlotInputModifierNode>("slot")
     val scrollSelect = create<ScrollSelectableModifier, ScrollSelectableModifierNode>("scroll_select")
+    val scroll = create<ScrollModifier, ScrollModifierNode>("scroll")
+    val textInput = create<TextInputModifier, TextInputModifierNode>("text_input")
+    val textFieldContent = create<TextFieldContentModifier, TextFieldContentModifierNode>("text_field_content")
+    val slider = create<SliderModifier, SliderModifierNode>("slider")
+    val playerFace = create<PlayerFaceModifier, PlayerFaceModifierNode>("player_face")
 
     // values only
     val size = create<SizeModifier, SizeModifierNode>("size")
@@ -37,8 +42,10 @@ object ModifierTypes {
     val padding = create<PaddingModifier, PaddingModifierNode>("padding")
     val layoutWeight = create<LayoutWeightModifier, LayoutWeightNode>("layout_weight")
     val texture = create<TextureModifier, TextureModifierNode>("texture")
+    val background = create<BackgroundModifier, BackgroundModifierNode>("background")
     val itemDisplay = create<ItemDisplayModifier, ItemDisplayModifierNode>("item_display")
     val text = create<TextModifier, TextModifierNode>("text")
+    val tooltip = create<TooltipModifier, TooltipModifierNode>("tooltip")
 
     private inline fun <reified D: ModifierData<N>, reified N: ModifierNode> create(key: String): ValueReference<ModifierType<*, *>, ModifierType<D, N>> {
         return ViewportlRegistryTypes.modifiers.key.referenced<ModifierType<*,*>, ModifierType<D, N>>(Key.viewportl(key)).reference { Viewportl.get().registries }

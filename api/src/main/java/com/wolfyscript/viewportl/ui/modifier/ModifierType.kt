@@ -23,6 +23,11 @@ fun Registry<ModifierType<*, *>>.registerModifierTypes(): Registry<ModifierType<
     registerLayoutModifier()
     registerSlotInputModifier()
     registerScrollSelectableModifier()
+    registerScrollModifier()
+    registerTextInputModifier()
+    registerTextFieldContentModifier()
+    registerSliderModifier()
+    registerPlayerFaceModifier()
 
     registerSizeModifier()
     registerDefaultMinSizeModifier()
@@ -31,8 +36,10 @@ fun Registry<ModifierType<*, *>>.registerModifierTypes(): Registry<ModifierType<
     registerPaddingModifier()
     registerLayoutWeightModifier()
     registerTextureModifier()
+    registerBackgroundModifier()
     registerItemDisplayModifier()
     registerTextModifier()
+    registerTooltipModifier()
 
     return this
 }

@@ -57,8 +57,14 @@ data class DrawBounds(
 object ClientDrawerKeys {
 
     val texture = Key.viewportl("drawer/texture")
+    val background = Key.viewportl("drawer/background")
     val itemDisplay = Key.viewportl("drawer/item_display")
     val text = Key.viewportl("drawer/text")
     val slotInput = Key.viewportl("drawer/slot_input")
+    val scrollbar = Key.viewportl("drawer/scrollbar")
+    val textInput = Key.viewportl("drawer/text_input")
+    val tooltip = Key.viewportl("drawer/tooltip")
+    val slider = Key.viewportl("drawer/slider")
+    val playerFace = Key.viewportl("drawer/player_face")
 
 }
