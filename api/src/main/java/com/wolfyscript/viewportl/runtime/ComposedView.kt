@@ -15,6 +15,7 @@ import com.wolfyscript.viewportl.gui.rendering.Renderer
 import com.wolfyscript.viewportl.network.ComposePayloadSender
 import com.wolfyscript.viewportl.network.CompositionViewProperties
 import com.wolfyscript.viewportl.network.OpenCustomUI
+import com.wolfyscript.viewportl.network.ValueTypes
 import com.wolfyscript.viewportl.runtime.slot.ViewportlUIMenu
 import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.ui.layout.Constraints
@@ -23,8 +24,11 @@ import com.wolfyscript.viewportl.ui.layout.slots
 import com.wolfyscript.viewportl.ui.measurement.RootMeasurePolicy
 import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
 import com.wolfyscript.viewportl.ui.modifier.ClickableModifier
-import com.wolfyscript.viewportl.ui.modifier.SlotInputModifier
+import com.wolfyscript.viewportl.ui.modifier.ScrollModifierNode
+import com.wolfyscript.viewportl.ui.modifier.SliderModifierNode
 import com.wolfyscript.viewportl.ui.modifier.SlotInputModifierNode
+import com.wolfyscript.viewportl.ui.modifier.TextInputModifier
+import com.wolfyscript.viewportl.ui.modifier.TextInputModifierNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -99,7 +103,7 @@ class ComposedView(
      */
     private val cursorStackState = mutableStateOf(ItemStack.EMPTY)
     private val cursorSource = SourceValueProvider { cursorStackState.value }
-    val cursorSlot: SyncSlot<ItemStack> = SyncSlot.local(SlotInputModifier.STACK_TYPE, cursorSource)
+    val cursorSlot: SyncSlot<ItemStack> = SyncSlot.local(ValueTypes.OPTIONAL_STACK, cursorSource)
     private val cursorSyncHandle: ValueProviderSyncIndex.Handle = valueSync.register(cursorSlot.uuid, cursorSource, cursorSlot.valueType)
 
     // Node content change observers (e.g. remote sync)
@@ -164,6 +168,63 @@ class ComposedView(
             findNode(nodeId)?.clickableModifiers?.getOrNull(clickableIndex)?.interactionCallback
         }
         callback?.invoke()
+    }
+
+    /**
+     * Applies a scroll input (see [InvokeScroll][com.wolfyscript.viewportl.network.InvokeScroll])
+     * to the [scroll modifier][com.wolfyscript.viewportl.ui.modifier.ScrollModifier] of the
+     * node with the given [nodeId], writing the clamped offset to the synced state so it is
+     * sent back to all viewers via `ValueUpdate`.
+     *
+     * Resolution walks the live model tree like [handleInteraction], so a node that has been
+     * removed or updated can no longer receive scroll input. The write happens outside the
+     * tree lock, like the interaction callback.
+     *
+     * Note: scroll input is a custom-UI (client screen) feature; inventory-based UIs do not
+     * route scroll events here.
+     */
+    fun handleScroll(nodeId: Long, amount: Float) {
+        val scrollNode = compositeApplier.withTreeLock {
+            findNode(nodeId)?.modifierStack?.firstOfType(ScrollModifierNode::class)
+        }
+        scrollNode?.scrollBy(amount)
+    }
+
+    /**
+     * Applies the updated text (see [InvokeTextInput][com.wolfyscript.viewportl.network.InvokeTextInput])
+     * to the [text-input modifier][com.wolfyscript.viewportl.ui.modifier.TextInputModifier] of the
+     * node with the given [nodeId].
+     *
+     * @param op one of the `OP_*` constants of
+     *        [TextInputModifier][com.wolfyscript.viewportl.ui.modifier.TextInputModifier]'s companion
+     * @param data the updated text
+     */
+    fun handleTextInput(nodeId: Long, op: Int, data: String) {
+        val textNode = compositeApplier.withTreeLock {
+            findNode(nodeId)?.modifierStack?.firstOfType(TextInputModifierNode::class)
+        } ?: return
+        if (op == TextInputModifier.OP_SET_FOCUS || op == TextInputModifier.OP_CLEAR_FOCUS) {
+            textNode.setFocus(op == TextInputModifier.OP_SET_FOCUS)
+        } else {
+            textNode.applyEdit(op, data)
+        }
+    }
+
+    /**
+     * Applies a drag input (see [InvokeDrag][com.wolfyscript.viewportl.network.InvokeDrag]) to the
+     * [slider modifier][com.wolfyscript.viewportl.ui.modifier.SliderModifier] of the node with the
+     * given [nodeId].
+     *
+     * Note: drag input is a custom-UI (client screen) feature; inventory-based UIs do not route
+     * drag events here.
+     */
+    fun handleDrag(nodeId: Long, x: Float) {
+        val hit = compositeApplier.withTreeLock {
+            val node = findNode(nodeId) ?: return@withTreeLock null
+            val sliderNode = node.modifierStack.firstOfType(SliderModifierNode::class) ?: return@withTreeLock null
+            Triple(node, sliderNode, node.arranger.width.value)
+        }
+        hit?.second?.dragTo(x, hit.third)
     }
 
     private fun collectSlotInputs(node: Node, out: MutableList<Pair<LayoutNode, SlotInputModifierNode>>) {

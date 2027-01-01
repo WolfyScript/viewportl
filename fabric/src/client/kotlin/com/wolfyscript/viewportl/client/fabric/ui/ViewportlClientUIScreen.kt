@@ -4,19 +4,29 @@ import com.wolfyscript.scafall.adventure.vanilla
 import com.wolfyscript.scafall.identifier.Key
 import com.wolfyscript.viewportl.client.fabric.mixin.AbstractContainerScreenAccessor
 import com.wolfyscript.viewportl.client.fabric.ui.graphics.ViewportlSlotWidget
+import com.wolfyscript.viewportl.client.ui.modifier.ClientTextInputModifierNode
 import com.wolfyscript.viewportl.network.CustomUIClose
+import com.wolfyscript.viewportl.network.InvokeDrag
 import com.wolfyscript.viewportl.network.InvokeInteraction
+import com.wolfyscript.viewportl.network.InvokeScroll
 import com.wolfyscript.viewportl.runtime.slot.ViewportlInputSlot
 import com.wolfyscript.viewportl.runtime.slot.ViewportlUIMenu
 import com.wolfyscript.viewportl.ui.LayoutNode
 import com.wolfyscript.viewportl.ui.Node
+import com.wolfyscript.viewportl.ui.contains
 import com.wolfyscript.viewportl.ui.findTopmostClickable
+import com.wolfyscript.viewportl.ui.findTopmostDraggable
+import com.wolfyscript.viewportl.ui.findTopmostScrollable
+import com.wolfyscript.viewportl.ui.intersectClip
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
 import com.wolfyscript.viewportl.ui.layout.Dp
 import com.wolfyscript.viewportl.ui.modifier.*
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.inventory.SlotWidget
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.MenuAccess
@@ -33,8 +43,6 @@ import java.awt.Color
  * It draws the laid-out node tree of the [view]: every [ClientDrawModifierNode] in a node's
  * modifier stack is drawn by the client-side [ClientDrawerType] registered under its key
  * (see [ClientDrawers]), into the bounds pre-calculated by the draw-preparation pass.
- * Hit-tests mouse clicks with [findTopmostClickable], reporting the
- * clicked node and clickable index to the server via [InvokeInteraction].
  *
  * The tree is read through [ClientRemoteView.withTreeLock], serialized against the
  * payload application and the layout pass.
@@ -244,25 +252,162 @@ class ViewportlClientUIScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, secondClick: Boolean): Boolean {
-        // The clickable index is derived from the hit node's own modifier stack:
-        // the position of the clicked modifier among the node's clickables, in
-        // stack order. The server resolves the same address in its model tree.
         val x = Dp((event.x() - contentX).toFloat())
         val y = Dp((event.y() - totalY).toFloat())
-        val hit = view.withTreeLock {
-            val hit = findTopmostClickable(view.root, x, y) ?: return@withTreeLock null
-            val clickables = hit.node.modifierStack.modifiers.filterIsInstance<ClickableModifierNode>()
-            val clickableIndex = clickables.indexOf(hit.modifier)
-            hit.node.id to clickableIndex
-        }
+
+        val hit = view.withTreeLock { findTopmostClickable(view.root, x, y) }
         if (hit != null) {
-            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 1f))
-            ClientPlayNetworking.send(InvokeInteraction(runtimeId, hit.first, hit.second, x.value.toInt(), y.value.toInt()))
+            val textNode = hit.modifier as? ClientTextInputModifierNode
+            if (textNode != null) {
+                if (textNode.enabled) {
+                    val wasFocused = focusedTextInput === textNode
+                    if (!wasFocused) {
+                        // Switching to another field drops the focus of the previous one (its
+                        // node reports OP_CLEAR_FOCUS and drops its selection).
+                        clearTextInputFocus()
+                    }
+                    val scope = PointerEventScopeImpl(
+                        isDoubleClick = secondClick,
+                        isShiftDown = event.hasShiftDown(),
+                        isLeftButton = event.isLeftMouse(),
+                    )
+                    with(textNode) {
+                        scope.onClickInteraction(x.value.toInt(), y.value.toInt())
+                    }
+                    focusedTextInput = textNode
+                    if (!wasFocused) {
+                        Minecraft.getInstance().onTextInputFocusChange(this, true)
+                    }
+                    return true
+                }
+            } else {
+                // Clicking a regular clickable drops the text-field focus (if any)
+                clearTextInputFocus()
+                Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 1f))
+                val clickables = hit.node.modifierStack.modifiers.filterIsInstance<MouseInteractionAwareModifierNode>()
+                ClientPlayNetworking.send(InvokeInteraction(runtimeId, hit.node.id, clickables.indexOf(hit.modifier), x.value.toInt(), y.value.toInt()))
+                return true
+            }
+        }
+
+        // Clicking a slider starts a drag (client-side drag tracking, like the text focus below):
+        // the value jumps to the click position and [mouseDragged]/[mouseReleased] track the drag.
+        // The local x is relative to the node's left edge.
+        val sliderHit = view.withTreeLock {
+            val node = findTopmostDraggable(view.root, x, y) ?: return@withTreeLock null
+            Triple(node.id, node.arranger.absoluteOffset.x.value, x.value - node.arranger.absoluteOffset.x.value)
+        }
+        if (sliderHit != null) {
+            clearTextInputFocus()
+            draggingSlider = sliderHit.first to sliderHit.second
+            ClientPlayNetworking.send(InvokeDrag(runtimeId, sliderHit.first, sliderHit.third))
             return true
         }
 
-        // finally the vanilla inventory slot behaviour
+        // clicked outside of any clickable node: drop the focus, then the vanilla inventory
+        // slot behaviour
+        clearTextInputFocus()
         return super.mouseClicked(event, secondClick)
+    }
+
+    /**
+     * The currently focused text field
+     */
+    private var focusedTextInput: ClientTextInputModifierNode? = null
+
+    private fun clearTextInputFocus() {
+        val focused = focusedTextInput ?: return
+        focusedTextInput = null
+        focused.setFocus(false)
+        Minecraft.getInstance().onTextInputFocusChange(this, false)
+    }
+
+    /**
+     * Routes typed characters to the focused text field (see
+     * [ClientTextInputModifierNode.onCharTyped])
+     */
+    override fun charTyped(event: CharacterEvent): Boolean {
+        val focused = focusedTextInput
+        if (focused != null) {
+            if (event.isAllowedChatCharacter) {
+                focused.onCharTyped(event.codepointAsString())
+                return true
+            }
+            return false
+        }
+        return super.charTyped(event)
+    }
+
+    /**
+     * Routes key presses to the focused text field (see
+     * [ClientTextInputModifierNode.onKeyPressed]).
+     * While a text field is focused, all other keys are consumed (except escape, which closes
+     * the screen like in MC) so typing does not trigger hotbar/inventory key handling.
+     */
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val focused = focusedTextInput
+        if (focused != null) {
+            if (event.isEscape) {
+                // let the screen handle escape (close), like MC's EditBox in a screen
+                return super.keyPressed(event)
+            }
+            focused.onKeyPressed(event.shortcutKey(), event.hasControlDownWithQuirk(), event.hasShiftDown())
+            return true
+        }
+        return super.keyPressed(event)
+    }
+
+    /**
+     * Reports a scroll input to the server // TODO: handle locally on client modifiers
+     */
+    override fun mouseScrolled(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean {
+        if (scrollY == 0.0) {
+            return super.mouseScrolled(x, y, scrollX, scrollY)
+        }
+        val localX = Dp((x - contentX).toFloat())
+        val localY = Dp((y - totalY).toFloat())
+        val scrollNode = view.withTreeLock {
+            findTopmostScrollable(view.root, localX, localY)?.id
+        }
+        if (scrollNode != null) {
+            ClientPlayNetworking.send(InvokeScroll(runtimeId, scrollNode, scrollY.toFloat()))
+            return true
+        }
+        return super.mouseScrolled(x, y, scrollX, scrollY)
+    }
+
+    private var draggingSlider: Pair<Long, Float>? = null
+
+    override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
+        val focused = focusedTextInput
+        if (focused != null && focused.onDragInteraction((event.x() - contentX).toInt(), (event.y() - totalY).toInt())) {
+            return true
+        }
+        val dragging = draggingSlider
+        if (dragging != null) {
+            val (nodeId, offsetX) = dragging
+            val localX = (event.x() - contentX) - offsetX
+            ClientPlayNetworking.send(InvokeDrag(runtimeId, nodeId, localX.toFloat()))
+            return true
+        }
+        return super.mouseDragged(event, dx, dy)
+    }
+
+    /**
+     * Ends the text-selection drag (the focused field's node consumes it) or the slider drag
+     * ([draggingSlider]) when the mouse is released. Otherwise the vanilla container-screen
+     * release handling runs.
+     */
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val focused = focusedTextInput
+        if (focused != null && focused.onReleaseInteraction()) {
+            return true
+        }
+        if (draggingSlider != null) {
+            draggingSlider = null
+            return true
+        }
+        return super.mouseReleased(event)
     }
 
     override fun shouldCloseOnEsc(): Boolean = true
@@ -273,8 +418,8 @@ class ViewportlClientUIScreen(
 
     override fun onClose() {
         ClientPlayNetworking.send(CustomUIClose(runtimeId))
-
-        getHoveredSlot()?.onStopHovering()
+        clearTextInputFocus()
+        hoveredSlot?.onStopHovering()
         minecraft.player!!.closeContainer()
         super.onClose()
     }
@@ -287,8 +432,32 @@ class ViewportlClientUIScreen(
      * Draws the given node and its children (painter's algorithm), drawing every
      * [ClientDrawModifierNode] in the node's modifier stack with its registered drawer
      * and the bounds pre-calculated by the draw-preparation pass.
+     *
+     * Clips declared by the node or its ancestors (e.g. the viewport of a scroll area,
+     * see [com.wolfyscript.viewportl.ui.layout.NodeArranger.clipBounds]) are intersected
+     * with the inherited clip and applied to the extractor's scissor stack around the
+     * node's own modifiers and children, so content scrolled out of a clip is not drawn.
      */
-    private fun drawNode(node: LayoutNode, context: ClientDrawContext) {
+    private fun drawNode(node: LayoutNode, context: ClientDrawContext, inheritedClip: DrawBounds? = null) {
+        val clip = intersectClip(node.arranger.clipBounds, inheritedClip)
+        if (clip != null) {
+            context.extractor.enableScissor(
+                context.screenX(clip),
+                context.screenY(clip),
+                context.screenX(clip) + context.width(clip),
+                context.screenY(clip) + context.height(clip),
+            )
+        }
+        try {
+            drawNodeClipped(node, context, clip)
+        } finally {
+            if (clip != null) {
+                context.extractor.disableScissor()
+            }
+        }
+    }
+
+    private fun drawNodeClipped(node: LayoutNode, context: ClientDrawContext, clip: DrawBounds?) {
         val modifierStack = node.modifierStack
         for ((index, modifier) in modifierStack.modifiers.withIndex()) {
             if (modifier !is ClientDrawModifierNode) continue
@@ -325,8 +494,8 @@ class ViewportlClientUIScreen(
             context.extractor.outline(
                 x,
                 y,
-                node.arranger.width.roundToPixels(),
-                node.arranger.height.roundToPixels(),
+                node.arranger.innerCoordinateSystem.width.roundToPixels(),
+                node.arranger.innerCoordinateSystem.height.roundToPixels(),
                 Color.HSBtoRGB(
                     (node.id * 100000 % 1_000_000L) / 1_000_000.0f,
                     0.8f,
@@ -337,7 +506,7 @@ class ViewportlClientUIScreen(
 
         node.forEachChild { child ->
             if (child is LayoutNode) {
-                drawNode(child, context)
+                drawNode(child, context, clip)
             }
         }
     }
@@ -350,12 +519,21 @@ class ViewportlClientUIScreen(
      * modifier under the mouse wins. Extracted after [drawNode] has drawn the whole tree, so the
      * deferred tooltip renders on top of all drawn content.
      */
-    private fun extractTooltips(node: LayoutNode, context: ClientDrawContext) {
+    private fun extractTooltips(node: LayoutNode, context: ClientDrawContext, inheritedClip: DrawBounds? = null) {
+        val clip = intersectClip(node.arranger.clipBounds, inheritedClip)
+        if (clip != null) {
+            val mouseX = Dp((context.mouseX - context.originX).toFloat())
+            val mouseY = Dp((context.mouseY - context.originY).toFloat())
+            if (!clip.contains(mouseX, mouseY)) {
+                return
+            }
+        }
+
         val children = mutableListOf<Node>()
         node.forEachChild { children.add(it) }
         for (child in children.asReversed()) {
             if (child is LayoutNode) {
-                extractTooltips(child, context)
+                extractTooltips(child, context, clip)
             }
         }
 

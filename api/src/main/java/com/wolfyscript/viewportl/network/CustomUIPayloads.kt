@@ -23,6 +23,9 @@ object CustomUIPayloads {
         PayloadTypeRegistry.serverboundPlay().apply {
             register(CustomUIClose.TYPE, CustomUIClose.STREAM_CODEC)
             register(InvokeInteraction.TYPE, InvokeInteraction.STREAM_CODEC)
+            register(InvokeScroll.TYPE, InvokeScroll.STREAM_CODEC)
+            register(InvokeTextInput.TYPE, InvokeTextInput.STREAM_CODEC)
+            register(InvokeDrag.TYPE, InvokeDrag.STREAM_CODEC)
             register(ComposePhaseStart.TYPE, ComposePhaseStart.STREAM_CODEC)
         }
 
@@ -39,6 +42,43 @@ object CustomUIPayloads {
             val view = runtime.views[player.uuid] as? ComposedView
                 ?: return@registerGlobalReceiver
             view.handleInteraction(payload.nodeId, payload.clickableIndex, payload.x, payload.y)
+        }
+
+        // TODO: Create client-side scroll state, no need to have it on the server
+        ServerPlayNetworking.registerGlobalReceiver(InvokeScroll.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            if (payload.runtimeId != runtime.id) {
+                return@registerGlobalReceiver
+            }
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+            view.handleScroll(payload.nodeId, payload.amount)
+        }
+
+        ServerPlayNetworking.registerGlobalReceiver(InvokeTextInput.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            if (payload.runtimeId != runtime.id) {
+                return@registerGlobalReceiver
+            }
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+            view.handleTextInput(payload.nodeId, payload.op, payload.data)
+        }
+
+        ServerPlayNetworking.registerGlobalReceiver(InvokeDrag.TYPE) { payload, context ->
+            val player = context.player()
+            val runtime = viewportl.server?.guiManager?.getPlayerRuntime(player.uuid)?.activeRuntime
+                ?: return@registerGlobalReceiver
+            if (payload.runtimeId != runtime.id) {
+                return@registerGlobalReceiver
+            }
+            val view = runtime.views[player.uuid] as? ComposedView
+                ?: return@registerGlobalReceiver
+            view.handleDrag(payload.nodeId, payload.x)
         }
 
         ServerPlayNetworking.registerGlobalReceiver(ComposePhaseStart.TYPE) { payload, context ->
@@ -77,11 +117,11 @@ object CustomUIPayloads {
 
             // Compose node tree sync
             register(CompositionInit.TYPE, CompositionInit.STREAM_CODEC)
-            register(CompositionNewNode.TYPE, CompositionNewNode.STREAM_CODEC)
+//            register(CompositionNewNode.TYPE, CompositionNewNode.STREAM_CODEC)
             register(CompositionUpdateNode.TYPE, CompositionUpdateNode.STREAM_CODEC)
-            register(CompositionInsertNode.TYPE, CompositionInsertNode.STREAM_CODEC)
-            register(CompositionRemoveNodes.TYPE, CompositionRemoveNodes.STREAM_CODEC)
-            register(CompositionMoveNodes.TYPE, CompositionMoveNodes.STREAM_CODEC)
+//            register(CompositionInsertNode.TYPE, CompositionInsertNode.STREAM_CODEC)
+//            register(CompositionRemoveNodes.TYPE, CompositionRemoveNodes.STREAM_CODEC)
+//            register(CompositionMoveNodes.TYPE, CompositionMoveNodes.STREAM_CODEC)
             register(CompositionClear.TYPE, CompositionClear.STREAM_CODEC)
             register(CompositionBegin.TYPE, CompositionBegin.STREAM_CODEC)
             register(CompositionComplete.TYPE, CompositionComplete.STREAM_CODEC)
