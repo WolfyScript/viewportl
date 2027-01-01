@@ -15,29 +15,28 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  * @param count the number of children to move
  */
 class CompositionMoveNodes(
-    val runtimeId: Long,
     val currentNode: Long,
     val from: Int,
     val to: Int,
     val count: Int
-) : CustomPacketPayload {
+) : CustomPacketPayload, CompositionInstruction {
 
     companion object {
 
         val TYPE: CustomPacketPayload.Type<CompositionMoveNodes> = createViewportlCustomPacketPayloadType("compose/move")
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, CompositionMoveNodes> = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, CompositionMoveNodes::runtimeId,
             ByteBufCodecs.VAR_LONG, CompositionMoveNodes::currentNode,
             ByteBufCodecs.VAR_INT, CompositionMoveNodes::from,
             ByteBufCodecs.VAR_INT, CompositionMoveNodes::to,
             ByteBufCodecs.VAR_INT, CompositionMoveNodes::count
-        ) { runtimeId, currentNode, from, to, count ->
-            CompositionMoveNodes(runtimeId, currentNode, from, to, count)
+        ) { currentNode, from, to, count ->
+            CompositionMoveNodes(currentNode, from, to, count)
         }
 
     }
 
     override fun type(): CustomPacketPayload.Type<CompositionMoveNodes> = TYPE
 
+    override val compositionType: CompositionInstruction.Type = CompositionInstruction.Type.MOVE
 }

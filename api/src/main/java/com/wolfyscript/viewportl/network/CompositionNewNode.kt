@@ -17,23 +17,23 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  * @param node the flat content of the new node
  */
 class CompositionNewNode(
-    val runtimeId: Long,
     val node: LayoutNodeProperties
-) : CustomPacketPayload {
+) : CustomPacketPayload, CompositionInstruction {
 
     companion object {
 
         val TYPE: CustomPacketPayload.Type<CompositionNewNode> = createViewportlCustomPacketPayloadType("compose/new_node")
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, CompositionNewNode> = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, CompositionNewNode::runtimeId,
             LayoutNodeProperties.STREAM_CODEC, CompositionNewNode::node
-        ) { runtimeId, node ->
-            CompositionNewNode(runtimeId, node)
+        ) { node ->
+            CompositionNewNode( node)
         }
 
     }
 
     override fun type(): CustomPacketPayload.Type<CompositionNewNode> = TYPE
+
+    override val compositionType: CompositionInstruction.Type = CompositionInstruction.Type.NEW
 
 }

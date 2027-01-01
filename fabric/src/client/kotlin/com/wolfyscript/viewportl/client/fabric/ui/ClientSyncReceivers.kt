@@ -42,20 +42,8 @@ object ClientSyncReceivers {
             val runtime = client()?.runtimeManager?.getOrCreateRuntime(payload.runtimeId)
             runtime?.currentView?.handleInit(payload.rootNode)
         }
-        ClientPlayNetworking.registerGlobalReceiver(CompositionNewNode.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleNewNode(payload.node)
-        }
         ClientPlayNetworking.registerGlobalReceiver(CompositionUpdateNode.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleUpdateNode(payload.node)
-        }
-        ClientPlayNetworking.registerGlobalReceiver(CompositionInsertNode.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleInsertNode(payload.parentNode, payload.index, payload.childId)
-        }
-        ClientPlayNetworking.registerGlobalReceiver(CompositionRemoveNodes.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleRemoveNodes(payload.currentNode, payload.index, payload.count)
-        }
-        ClientPlayNetworking.registerGlobalReceiver(CompositionMoveNodes.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleMoveNodes(payload.currentNode, payload.from, payload.to, payload.count)
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionClear.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleClear()
@@ -67,7 +55,7 @@ object ClientSyncReceivers {
             view(payload.runtimeId)?.handleValueUpdate(payload)
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionComplete.TYPE) { payload, _ ->
-            view(payload.runtimeId)?.handleCompositionComplete()
+            view(payload.runtimeId)?.handleCompositionComplete(payload)
         }
         ClientPlayNetworking.registerGlobalReceiver(CompositionBegin.TYPE) { payload, _ ->
             view(payload.runtimeId)?.handleCompositionBegin()

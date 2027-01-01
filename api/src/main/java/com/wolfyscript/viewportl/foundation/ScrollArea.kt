@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.foundation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import com.wolfyscript.viewportl.network.ValueTypes
 import com.wolfyscript.viewportl.ui.SourceValueProvider
 import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.measurement.createTypedMeasurePolicy
@@ -51,8 +52,8 @@ fun ScrollArea(
 
     val data = remember(vertical, horizontal, scrollRate) {
         ScrollModifierDataImpl(
-            verticalOffset = SyncSlot.local(ScrollModifier.OFFSET_TYPE, SourceValueProvider { verticalState.floatValue }),
-            horizontalOffset = SyncSlot.local(ScrollModifier.OFFSET_TYPE, SourceValueProvider { horizontalState.floatValue }),
+            verticalOffset = SyncSlot.local(ValueTypes.FLOAT, SourceValueProvider { verticalState.floatValue }),
+            horizontalOffset = SyncSlot.local(ValueTypes.FLOAT, SourceValueProvider { horizontalState.floatValue }),
             onVerticalOffsetChange = { verticalState.value = it },
             onHorizontalOffsetChange = { horizontalState.value = it },
             scrollRate = scrollRate,
@@ -85,12 +86,12 @@ fun ScrollArea(
 object ScrollAreaDefaults {
 
     /** How many layout units one scroll input step moves (MC's `ScrollableLayout` uses 10). */
-    val ScrollRate: Int = 10
+    const val ScrollRate: Int = 10
 
     /** The width of the scrollbar in layout units (MC: 6). */
-    val ScrollbarWidth: Int = 6
+    const val ScrollbarWidth: Int = 6
 
     /** The minimum height (width, horizontal) of the scrollbar thumb in layout units (MC: 32). */
-    val ScrollbarMinHeight: Int = 32
+    const val ScrollbarMinHeight: Int = 32
 
 }

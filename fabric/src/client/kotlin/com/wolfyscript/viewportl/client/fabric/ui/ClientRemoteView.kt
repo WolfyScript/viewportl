@@ -5,22 +5,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.client.runtime.SnapshotValueSyncReceiver
 import com.wolfyscript.viewportl.client.runtime.ValueSyncReceiver
-import com.wolfyscript.viewportl.network.CompositionViewProperties
-import com.wolfyscript.viewportl.network.LayoutNodeProperties
-import com.wolfyscript.viewportl.network.ValueUpdate
-import com.wolfyscript.viewportl.network.createLayoutNode
-import com.wolfyscript.viewportl.runtime.ClientRemoteViewBackend
-import com.wolfyscript.viewportl.runtime.DefaultViewProperties
-import com.wolfyscript.viewportl.runtime.FrameDriver
-import com.wolfyscript.viewportl.runtime.UIRuntime
-import com.wolfyscript.viewportl.runtime.View
-import com.wolfyscript.viewportl.ui.LayoutNode
-import com.wolfyscript.viewportl.ui.SimpleModifierStackBuilder
-import com.wolfyscript.viewportl.ui.SourceValueProvider
-import com.wolfyscript.viewportl.ui.SyncSlot
-import com.wolfyscript.viewportl.ui.ValueProvider
-import com.wolfyscript.viewportl.ui.ViewProperties
-import com.wolfyscript.viewportl.ui.prepareDrawTree
+import com.wolfyscript.viewportl.network.*
+import com.wolfyscript.viewportl.runtime.*
+import com.wolfyscript.viewportl.ui.*
 import com.wolfyscript.viewportl.ui.layout.Constraints
 import com.wolfyscript.viewportl.ui.layout.Dp
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.kyori.adventure.platform.modcommon.impl.NonWrappingComponentSerializer
 import net.minecraft.world.item.ItemStack
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 
@@ -56,7 +43,7 @@ class ClientRemoteView(
     override val runtime: UIRuntime,
     override val viewer: UUID,
     override val backend: ClientRemoteViewBackend,
-    private val valueSyncReceiver: ValueSyncReceiver = SnapshotValueSyncReceiver()
+    private val valueSyncReceiver: ValueSyncReceiver = SnapshotValueSyncReceiver(),
 ) : View, CoroutineScope, ValueSyncReceiver by valueSyncReceiver {
 
     override var root: LayoutNode = LayoutNode.create(this)
@@ -136,7 +123,10 @@ class ClientRemoteView(
     fun handleNewNode(nodeProps: LayoutNodeProperties) {
         val node = nodeProps.createLayoutNode(this)
         if (nodes.putIfAbsent(node.id, node) != null) {
-            Scafall.get().logger.warn("[ClientView@$viewer] Desync: new node payload for already-registered id {}", node.id)
+            Scafall.get().logger.warn(
+                "[ClientView@$viewer] Desync: new node payload for already-registered id {}",
+                node.id
+            )
         }
     }
 
@@ -147,7 +137,10 @@ class ClientRemoteView(
     fun handleUpdateNode(nodeProps: LayoutNodeProperties) {
         val existing = nodes[nodeProps.nodeId]
         if (existing == null) {
-            Scafall.get().logger.warn("[ClientView@$viewer] Desync: update payload for unknown node id {}", nodeProps.nodeId)
+            Scafall.get().logger.warn(
+                "[ClientView@$viewer] Desync: update payload for unknown node id {}",
+                nodeProps.nodeId
+            )
             return
         }
         synchronized(treeLock) {
@@ -396,8 +389,30 @@ class ClientRemoteView(
         job.cancel()
     }
 
-    fun handleCompositionComplete() {
+    fun handleCompositionComplete(payload: CompositionComplete) {
+        for (instruction in payload.instructions) {
+            when (instruction) {
+                is CompositionNewNode -> handleNewNode(instruction.node)
+                is CompositionInsertNode -> handleInsertNode(
+                    instruction.parentNode,
+                    instruction.index,
+                    instruction.childId
+                )
 
+                is CompositionMoveNodes -> handleMoveNodes(
+                    instruction.currentNode,
+                    instruction.from,
+                    instruction.to,
+                    instruction.count
+                )
+
+                is CompositionRemoveNodes -> handleRemoveNodes(
+                    instruction.currentNode,
+                    instruction.index,
+                    instruction.count
+                )
+            }
+        }
     }
 
     fun handleCompositionBegin() {

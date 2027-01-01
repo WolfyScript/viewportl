@@ -14,27 +14,27 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  * @param count the number of children to remove
  */
 class CompositionRemoveNodes(
-    val runtimeId: Long,
     val currentNode: Long,
     val index: Int,
     val count: Int
-) : CustomPacketPayload {
+) : CustomPacketPayload, CompositionInstruction {
 
     companion object {
 
         val TYPE: CustomPacketPayload.Type<CompositionRemoveNodes> = createViewportlCustomPacketPayloadType("compose/remove")
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, CompositionRemoveNodes> = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, CompositionRemoveNodes::runtimeId,
             ByteBufCodecs.VAR_LONG, CompositionRemoveNodes::currentNode,
             ByteBufCodecs.VAR_INT, CompositionRemoveNodes::index,
             ByteBufCodecs.VAR_INT, CompositionRemoveNodes::count,
-        ) { runtimeId, currentNode, index, count ->
-            CompositionRemoveNodes(runtimeId, currentNode, index, count)
+        ) { currentNode, index, count ->
+            CompositionRemoveNodes(currentNode, index, count)
         }
 
     }
 
     override fun type(): CustomPacketPayload.Type<CompositionRemoveNodes> = TYPE
+
+    override val compositionType: CompositionInstruction.Type = CompositionInstruction.Type.REMOVE
 
 }

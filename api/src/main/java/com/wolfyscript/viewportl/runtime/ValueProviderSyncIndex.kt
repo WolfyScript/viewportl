@@ -46,22 +46,24 @@ class ValueProviderSyncIndex(val view: ComposedView) {
      * refresh packets for the (reused) runtime id.
      */
     @Volatile
-    private var disposed = false
+    private var blocked = false
 
     internal fun dispose() {
-        disposed = true
+        blocked = true
         requireRefresh = false
         mustBeSynced.clear()
     }
 
     internal fun requiresSync(): Boolean {
-        return !disposed && (requireRefresh || mustBeSynced.isNotEmpty())
+        return !blocked && (requireRefresh || mustBeSynced.isNotEmpty())
     }
 
     internal fun onCompositionBegin() {
+        blocked = true
     }
 
     internal fun onCompositionComplete() {
+        blocked = false
     }
 
     internal fun onStateChange(changed: Set<Any>) {
@@ -76,7 +78,7 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     }
 
     internal fun syncValuesWithReceiver(playerId: UUID) {
-        if (disposed) {
+        if (blocked) {
             return // A late frame tick of a closed view must not send stale refreshes
         }
         synchronized(lock) {

@@ -3,6 +3,7 @@ package com.wolfyscript.viewportl.runtime
 import androidx.compose.runtime.Composable
 import com.wolfyscript.viewportl.gui.interaction.InteractionHandler
 import com.wolfyscript.viewportl.gui.rendering.Renderer
+import com.wolfyscript.viewportl.network.CompositionSync
 import com.wolfyscript.viewportl.ui.CompositeNodeApplier
 import com.wolfyscript.viewportl.ui.ModelNodeApplier
 import com.wolfyscript.viewportl.ui.Node
@@ -33,7 +34,7 @@ interface ComposingViewBackend : ViewBackend {
     /**
      * Supplies the view's [CompositeNodeApplier], which owns the model tree
      * ([ModelNodeApplier][com.wolfyscript.viewportl.ui.ModelNodeApplier]) and, the optional
-     * sync [CompositionSync] that forwards every operation to the viewer's client.
+     * sync [com.wolfyscript.viewportl.network.CompositionSync] that forwards every operation to the viewer's client.
      */
     val nodeApplierSupplier: (root: Node, view: ComposedView) -> CompositeNodeApplier
 

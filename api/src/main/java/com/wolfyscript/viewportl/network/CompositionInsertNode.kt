@@ -17,27 +17,26 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
  * @param childId the id of the child node
  */
 class CompositionInsertNode(
-    val runtimeId: Long,
     val parentNode: Long,
     val index: Int,
     val childId: Long,
-) : CustomPacketPayload {
+) : CustomPacketPayload, CompositionInstruction {
 
     companion object {
 
         val TYPE: CustomPacketPayload.Type<CompositionInsertNode> = createViewportlCustomPacketPayloadType("compose/insert")
 
         val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, CompositionInsertNode> = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, CompositionInsertNode::runtimeId,
             ByteBufCodecs.VAR_LONG, CompositionInsertNode::parentNode,
             ByteBufCodecs.VAR_INT, CompositionInsertNode::index,
             ByteBufCodecs.VAR_LONG, CompositionInsertNode::childId
-        ) { runtimeId, parentNode, index, childId ->
-            CompositionInsertNode(runtimeId, parentNode, index, childId)
+        ) { parentNode, index, childId ->
+            CompositionInsertNode(parentNode, index, childId)
         }
 
     }
 
     override fun type(): CustomPacketPayload.Type<CompositionInsertNode> = TYPE
+    override val compositionType: CompositionInstruction.Type = CompositionInstruction.Type.INSERT
 
 }
