@@ -104,7 +104,7 @@ class ComposedView(
     private val cursorStackState = mutableStateOf(ItemStack.EMPTY)
     private val cursorSource = SourceValueProvider { cursorStackState.value }
     val cursorSlot: SyncSlot<ItemStack> = SyncSlot.local(ValueTypes.OPTIONAL_STACK, cursorSource)
-    private val cursorSyncHandle: ValueProviderSyncIndex.Handle = valueSync.register(cursorSlot.uuid, cursorSource, cursorSlot.valueType)
+    private val cursorSyncHandle: ValueProviderSyncIndex.Handle = valueSync.register(cursorSlot) ?: throw IllegalStateException("No handle for $cursorSlot")
 
     // Node content change observers (e.g. remote sync)
     private val nodeChangeObservers = mutableListOf<NodeChangeTarget>()

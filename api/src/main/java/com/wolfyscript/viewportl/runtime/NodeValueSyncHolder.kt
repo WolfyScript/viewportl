@@ -32,9 +32,10 @@ class NodeValueSyncHolder {
         val view = layoutNode.view
         require(view is ComposedView) { "Cannot register sync values for non-composed views!" }
         for (slot in data.syncSlots()) {
-            val source = slot.source ?: continue
-            @Suppress("UNCHECKED_CAST")
-            slotHandles.add(view.valueSync.register(slot.uuid, source as ValueProvider<Any>, slot.valueType as ValueType<Any>))
+            val handle = view.valueSync.register(slot)
+            if (handle != null) {
+                slotHandles.add(handle)
+            }
         }
     }
 

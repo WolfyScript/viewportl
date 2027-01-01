@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.scafall.Scafall
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.network.ValueUpdate
+import com.wolfyscript.viewportl.ui.SyncSlot
 import com.wolfyscript.viewportl.ui.ValueProvider
 import io.netty.buffer.ByteBuf
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
@@ -140,16 +141,16 @@ class ValueProviderSyncIndex(val view: ComposedView) {
     }
 
     /**
-     * Registers [provider] under a pre-assigned [id] (the uuid declared by the owning modifier's
-     * [com.wolfyscript.viewportl.ui.SyncSlot]), so the value is synced under the same uuid the client
-     * registered the codec for.
+     * Registers the [slot], so the value is synced under the same uuid the client registered the codec for.
      */
-    fun <T : Any> register(id: UUID, provider: ValueProvider<T>, valueType: ValueType<T>): Handle {
+    fun <T : Any> register(slot: SyncSlot<T>): Handle? {
+        if (slot.source == null) {
+            return null
+        }
         return synchronized(lock) {
-//            Scafall.get().logger.info("Register index for $id")
-            byId[id] = Entry(provider, valueType)
+            byId[slot.uuid] = Entry(slot.source, slot.valueType)
             requireRefresh = true
-            Handle(id, this)
+            Handle(slot.uuid, this)
         }
     }
 

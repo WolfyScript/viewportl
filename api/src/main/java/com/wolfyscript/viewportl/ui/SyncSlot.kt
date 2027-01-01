@@ -1,12 +1,15 @@
 package com.wolfyscript.viewportl.ui
 
+import androidx.compose.runtime.DisallowComposableCalls
+import androidx.compose.runtime.snapshots.Snapshot
 import com.wolfyscript.viewportl.network.GlobalValueSyncCodecs
 import com.wolfyscript.viewportl.network.ValueType
 import com.wolfyscript.viewportl.runtime.View
 import net.minecraft.core.UUIDUtil
 import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
-import java.util.UUID
+import java.util.*
 
 /**
  * A single synced value slot declared by a [com.wolfyscript.viewportl.ui.modifier.SyncedModifierData]
@@ -25,6 +28,7 @@ import java.util.UUID
 class SyncSlot<T : Any>(
     val uuid: UUID,
     val source: ValueProvider<T>?,
+    val initialValue: T? = null,
     val codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
     val clazz: Class<T>,
 ) {
@@ -40,11 +44,17 @@ class SyncSlot<T : Any>(
 
     companion object {
 
-        fun <T: Any> codec(type: ValueType<T>) : StreamCodec<in RegistryFriendlyByteBuf, SyncSlot<T>> {
+        fun <T : Any> codec(type: ValueType<T>): StreamCodec<in RegistryFriendlyByteBuf, SyncSlot<T>> {
             return object : StreamCodec<RegistryFriendlyByteBuf, SyncSlot<T>> {
 
                 override fun encode(output: RegistryFriendlyByteBuf, value: SyncSlot<T>) {
                     UUIDUtil.STREAM_CODEC.encode(output, value.uuid)
+                    if (value.initialValue != null) {
+                        ByteBufCodecs.BOOL.encode(output, true)
+                        value.codec.encode(output, value.initialValue)
+                    } else {
+                        ByteBufCodecs.BOOL.encode(output, false)
+                    }
                 }
 
                 override fun decode(input: RegistryFriendlyByteBuf): SyncSlot<T> {
@@ -52,6 +62,11 @@ class SyncSlot<T : Any>(
                     // Register them here for now. It just works!
                     // The GlobalValueSyncCodecs should be modified by the network thread only anyway (except for clear) and is using a concurrent map, so this is safe.
                     GlobalValueSyncCodecs.registerCodec(uuid, type.codec)
+                    val hasValue = input.readBoolean()
+                    if (hasValue) {
+                        val initialValue = type.codec.decode(input)
+                        return remote(uuid,  type, initialValue)
+                    }
                     return remote(uuid, type)
                 }
             }
@@ -62,21 +77,31 @@ class SyncSlot<T : Any>(
          * Server side: fresh uuid + reactive [source]. The value type is declared by [codec] and the
          * reified type argument (useful when no pre-made [ValueType] constant exists).
          */
-        inline fun <reified T : Any> local(codec: StreamCodec<in RegistryFriendlyByteBuf, T>, source: ValueProvider<T>): SyncSlot<T> =
-            SyncSlot(UUID.randomUUID(), source, codec, T::class.java)
+        inline fun <reified T : Any> local(
+            codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
+            source: ValueProvider<T>,
+            initialValue: @DisallowComposableCalls () -> T? = { source.value },
+        ): SyncSlot<T> =
+            Snapshot.withoutReadObservation {
+                SyncSlot(UUID.randomUUID(), source, initialValue(), codec, T::class.java)
+            }
 
         /**
          * Server side: fresh uuid + reactive [source], with the value type taken from a pre-made
          * [valueType] (e.g. a modifier's companion constant, shared with the wire codec).
          */
-        fun <T : Any> local(valueType: ValueType<T>, source: ValueProvider<T>): SyncSlot<T> =
-            SyncSlot(UUID.randomUUID(), source, valueType.codec, valueType.clazz)
+        fun <T : Any> local(valueType: ValueType<T>, source: ValueProvider<T>, initialValue: @DisallowComposableCalls () -> T? = { source.value }): SyncSlot<T> =
+            Snapshot.withoutReadObservation {
+                SyncSlot(UUID.randomUUID(), source, initialValue(), valueType.codec, valueType.clazz)
+            }
 
         /**
          * Wire/client side: no source; codec+clazz come from the [valueType] declaration.
          */
-        fun <T : Any> remote(uuid: UUID, valueType: ValueType<T>): SyncSlot<T> =
-            SyncSlot(uuid, null, valueType.codec, valueType.clazz)
+        fun <T : Any> remote(uuid: UUID, valueType: ValueType<T>, initialValue: T? = null): SyncSlot<T> =
+            Snapshot.withoutReadObservation {
+                SyncSlot(uuid, null, initialValue, valueType.codec, valueType.clazz)
+            }
 
     }
 

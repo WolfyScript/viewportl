@@ -39,13 +39,13 @@ interface ValueSyncReceiver {
      * [com.wolfyscript.viewportl.ui.LayoutNode]). Re-registering the same uuid
      * is idempotent (the existing entry, including any cached value, is kept).
      */
-    fun <T : Any> registerSyncValue(id: UUID, codec: StreamCodec<in RegistryFriendlyByteBuf, T>, clazz: Class<T>)
+    fun <T : Any> registerSyncValue(id: UUID, codec: StreamCodec<in RegistryFriendlyByteBuf, T>, clazz: Class<T>, initialValue: T? = null)
 
     /**
      * Returns a client-only [ValueProvider] for the value uuid [id], registering [valueType]'s codec if
      * needed. This is the only sanctioned way to obtain a [RemoteValueProvider]; the server never uses it.
      */
-    fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>): ValueProvider<T>
+    fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>, initialValue: T? = null): ValueProvider<T>
 
     /**
      * Drops all registered codecs and cached values, e.g. when the composition is cleared, so a new
@@ -81,11 +81,7 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
                 )
                 continue
             }
-            if (entry.clazz.isInstance(value.value)) {
-                entry.state.value = value.value
-            } else {
-                throw IllegalStateException("Failed to update value $value: Type mismatch. Expected ${entry.clazz} got ${value.value.javaClass}")
-            }
+            entry.updateValue(value.value)
         }
     }
 
@@ -105,14 +101,15 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
         id: UUID,
         codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
         clazz: Class<T>,
+        initialValue: T?
     ) {
         valuesById.compute(id) { _, existing ->
-            if (existing != null && existing.clazz == clazz) existing else Entry(codec, clazz)
+            if (existing != null && existing.clazz == clazz) existing else Entry(clazz, initialValue)
         }
     }
 
-    override fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>): ValueProvider<T> {
-        registerSyncValue(id, valueType.codec, valueType.clazz)
+    override fun <T : Any> remoteValueProvider(id: UUID, valueType: ValueType<T>, initialValue: T?): ValueProvider<T> {
+        registerSyncValue(id, valueType.codec, valueType.clazz, initialValue)
         return RemoteValueProvider(id, this)
     }
 
@@ -122,9 +119,19 @@ class SnapshotValueSyncReceiver : ValueSyncReceiver {
     }
 
     class Entry<T : Any>(
-        val codec: StreamCodec<in RegistryFriendlyByteBuf, T>,
         val clazz: Class<T>,
-        val state: MutableState<Any?> = mutableStateOf<Any?>(null, structuralEqualityPolicy()),
-    )
+        val initialValue: T? = null,
+        val state: MutableState<T?> = mutableStateOf(initialValue, structuralEqualityPolicy()),
+    ) {
+
+        internal fun updateValue(newValue: Any?) {
+            if (clazz.isInstance(newValue)) {
+                state.value = clazz.cast(newValue)
+            } else {
+                throw IllegalStateException("Failed to update value $newValue: Type mismatch. Expected $clazz got ${newValue?.javaClass}")
+            }
+        }
+
+    }
 
 }
